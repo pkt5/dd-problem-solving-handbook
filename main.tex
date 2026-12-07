@@ -1,0 +1,95 @@
+\documentclass[10pt,a4paper,oneside,openany]{book}
+\usepackage[a4paper,top=17mm,bottom=18mm,left=17mm,right=17mm,headheight=14pt]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{microtype}
+\usepackage{array,booktabs,tabularx,multirow,makecell,longtable}
+\usepackage[shortlabels]{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage[american,siunitx]{circuitikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,matrix,decorations.pathreplacing}
+\usepackage{tikz-timing}
+\usepackage{listings}
+\usepackage{multicol}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[normalem]{ulem}
+\usepackage[noautomatic]{imakeidx}
+\makeindex[columns=3,title={Index},intoc]
+\usepackage[hidelinks]{hyperref}
+\usepackage{bookmark}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 1pt}
+\setlist{itemsep=1pt,topsep=2pt,parsep=1pt}
+
+\titleformat{\chapter}[display]{\bfseries\LARGE}{\rule{\textwidth}{1.5pt}\\[-2pt]\normalsize\normalfont\scshape Chapter \thechapter}{4pt}{\Huge}[\vspace{-4pt}\rule{\textwidth}{0.6pt}]
+\titlespacing*{\chapter}{0pt}{0pt}{14pt}
+\titleformat{\section}{\bfseries\Large}{\thesection}{0.6em}{}[\vspace{-6pt}\rule{\textwidth}{0.4pt}]
+\titleformat{\subsection}{\bfseries\large}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}[runin]{\bfseries}{}{0pt}{\uline}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textsc{DD Problem-Solving Handbook}}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- black & white boxes ----------
+\tcbset{bwbase/.style={enhanced,breakable,colback=white,colframe=black,coltitle=black,colbacktitle=white,arc=0pt,outer arc=0pt,left=5pt,right=5pt,top=3pt,bottom=3pt,fonttitle=\bfseries,before skip=6pt,after skip=6pt}}
+\newtcolorbox{procbox}[1]{bwbase,boxrule=0.9pt,title={PROCEDURE \;|\; #1},titlerule=0.6pt}
+\newtcolorbox{trapbox}[1][]{bwbase,boxrule=0pt,frame hidden,borderline={0.9pt}{0pt}{black,dashed},title={EDGE CASES \& TRAPS #1},titlerule=0pt,attach title to upper={\quad}}
+\newtcolorbox{shortbox}[1][]{bwbase,frame hidden,borderline west={3pt}{0pt}{black},title={SHORTCUT #1},attach title to upper={\quad}}
+\newtcolorbox{formbox}[1]{bwbase,boxrule=0.4pt,borderline={0.4pt}{1.6pt}{black},title={FORMULAS \;|\; #1},titlerule=0.4pt}
+\newtcolorbox{instrbox}[1]{bwbase,boxrule=1.6pt,title={HOW TO APPROACH \;|\; #1},titlerule=0.8pt}
+\newcounter{wex}[chapter]
+\renewcommand{\thewex}{\thechapter.\arabic{wex}}
+\newtcolorbox{example}[1]{bwbase,boxrule=0.5pt,before upper={\refstepcounter{wex}},title={Worked Example \stepcounter{wex}\thewex\addtocounter{wex}{-1} \;---\; #1},titlerule=0.5pt,fonttitle=\bfseries\itshape}
+\newenvironment{steps}{\begin{enumerate}[label=\textbf{Step \arabic*.},leftmargin=*,align=left]}{\end{enumerate}}
+\newcommand{\ans}[1]{\par\smallskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\textbf{Answer:}~#1}}\par}
+\newcommand{\kw}[1]{\textbf{#1}\index{#1}}
+\newcommand{\why}[1]{\emph{(Why: #1)}}
+\newcommand{\nb}{\textbf{\underline{Note}:}~}
+
+% ---------- Verilog listings (B/W) ----------
+\lstdefinestyle{vlog}{language=Verilog,basicstyle=\ttfamily\small,keywordstyle=\bfseries,commentstyle=\itshape,columns=fullflexible,keepspaces=true,frame=single,framerule=0.4pt,xleftmargin=3pt,xrightmargin=3pt,showstringspaces=false,morekeywords={always_ff,logic,genvar,generate,endgenerate,localparam,signed},breaklines=true}
+\lstset{style=vlog}
+
+% ---------- K-map helper (plain tabular) ----------
+\newcommand{\kmapfour}[6]{% #1 corner label, #2-#5 rows (cells separated by &), #6 caption
+\begin{tabular}{c|c|c|c|c|}
+\multicolumn{1}{c}{#1} & \multicolumn{1}{c}{00} & \multicolumn{1}{c}{01} & \multicolumn{1}{c}{11} & \multicolumn{1}{c}{10}\\\cline{2-5}
+00 & #2\\\cline{2-5}
+01 & #3\\\cline{2-5}
+11 & #4\\\cline{2-5}
+10 & #5\\\cline{2-5}
+\multicolumn{5}{c}{\small #6}
+\end{tabular}}
+
+\begin{document}
+\frontmatter
+\input{chapters/00_front}
+\tableofcontents
+\mainmatter
+\input{chapters/01_strategy}
+\input{chapters/02_numbers}
+\input{chapters/03_boolean}
+\input{chapters/04_qm}
+\input{chapters/05_combinational}
+\input{chapters/06_sequential}
+\input{chapters/07_timing}
+\input{chapters/08_counters}
+\input{chapters/09_registers}
+\input{chapters/10_verilog}
+\input{chapters/11_pld}
+\input{chapters/12_multiplication}
+\input{chapters/13_asm}
+\input{chapters/14_families}
+\input{chapters/15_casestudies}
+\appendix
+\input{chapters/16_formulas}
+\backmatter
+\printindex
+\end{document}

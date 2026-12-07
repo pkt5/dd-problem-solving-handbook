@@ -1,0 +1,13 @@
+# build output (CI publishes the PDF as a release)
+*.pdf
+*.aux
+*.idx
+*.ind
+*.ilg
+*.log
+*.toc
+*.out
+*.synctex.gz
+# local path to the Tectonic binary
+.tectonic-path
+__pycache__/

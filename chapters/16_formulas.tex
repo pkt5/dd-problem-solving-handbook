@@ -1,0 +1,38 @@
+\chapter{Formula Summary}\label{ch:formulas}\index{formula summary}
+\renewcommand{\arraystretch}{1.22}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.68\textwidth}}
+\toprule
+\textbf{Topic} & \textbf{Formula / fact}\\\midrule\endhead
+Complements & $r$'s: $r^n-N$; $(r-1)$'s: $r^n-1-N$; 2's = invert $+1$ (copy up to the first 1, invert the rest)\\
+Signed ranges & 2's: $[-2^{n-1},2^{n-1}-1]$; 1's and sign-magnitude: $\pm(2^{n-1}-1)$\\
+Overflow & $V=C_n\oplus C_{n-1}$; same-sign operands $\to$ different-sign result\\
+Gray & $g_i=b_{i+1}\oplus b_i$; $b_i=b_{i+1}\oplus g_i$ (from the MSB)\\
+BCD adder & correct if $K+Z_8Z_4+Z_8Z_2$, add 0110. Excess-3: carry $\to+3$, else $-3$\\
+Boolean & $x+x'y=x+y$; consensus $xy+x'z+yz=xy+x'z$; DeMorgan; $2^{2^n}$ functions\\
+K-map group & $2^k$ cells $\to$ $n-k$ literals\\
+Full adder & $S=x\oplus y\oplus z$; $C=xy+z(x\oplus y)$\\
+CLA & $P_i=A_i\oplus B_i$, $G_i=A_iB_i$, $C_{i+1}=G_i+P_iC_i$\\
+RCA delay / cost & $C_n$ at $(2n+1)T_g$, $S_{n-1}$ at $2nT_g$; $5n$ gates. CLA: $4T_g$, cost $\propto n^2$\\
+Comparator & $x_i=A_i\odot B_i$; $(A>B)=A_3B_3'+x_3A_2B_2'+\cdots$; via a subtractor, signed $A<B=N\oplus V$\\
+Decoder function & active-high: OR of the on-set (or NOR of the off-set); active-low: NAND of the on-set (or AND of the off-set)\\
+Mux function & $2^{n-1}$-to-1: data inputs from $\{0,1,x,x'\}$ by pairs $(2i,2i+1)$\\
+Priority encoder & $x=D_3+D_2$, $y=D_3+D_2'D_1$, $V=\sum D_i$\\
+Array multiplier & $J\times K$: $JK$ ANDs, $(J-1)$ $K$-bit adders, $J+K$ product bits\\
+FF equations & D: $Q^+=D$; JK: $JQ'+K'Q$; T: $T\oplus Q$; SR: $S+R'Q$\\
+JK excitation & 0X, 1X, X1, X0 \;(for $0\to0$, $0\to1$, $1\to0$, $1\to1$)\\
+Timing & $T\ge t_{cq}+t_{comb,\max}+t_{su}-\delta$; \; $t_{cq,\min}+t_{comb,\min}\ge t_h+\delta$\\
+Ripple counter & settle $n\,t_{pd}$; read period $\ge n\,t_{pd}+t_{strobe}$; negative edge clocked by $Q$ $\to$ up\\
+Sync counter & $T_i=\prod_{j<i}Q_j$; BCD: $T_2=Q_8'Q_1$, $T_4=Q_2Q_1$, $T_8=Q_8Q_1+Q_4Q_2Q_1$\\
+Ring / Johnson / LFSR & $n$ / $2n$ / $2^n-1$ states; Johnson fix $D_C=(A+C)B$\\
+Divider & 50\% odd $N$: negative-edge delayed copy OR-ed; even $N$: $\div N/2$ then T flip-flop\\
+ROM / PLA / PAL & $2^n\times m$ bits; PLA fuses $2nk+km+m$; PAL: fixed terms per output\\
+Booth & 10: $A-M$; 01: $A+M$; arithmetic shift right; $n$ steps; digits $d_i=Q_{i-1}-Q_i$\\
+ASM & one block = one clock; decisions see pre-edge values; one-hot $D_{T_i}=\sum T_j\cdot$cond\\
+Families & $NM_H=V_{OH}-V_{IH}$, $NM_L=V_{IL}-V_{OL}$; fan-out $=\min(I_{OH}/I_{IH},I_{OL}/I_{IL})$\\
+Power & TTL $P=V_{CC}(I_{CCH}+I_{CCL})/2$; CMOS $P=CV^2f$; PDP $=t_{pd}P$\\
+OC pull-up & $R_{\min}=(V_{CC}-V_{OL})/(I_{OL}-NI_{IL})$; $R_{\max}=(V_{CC}-V_{OH})/(nI_{OH}+NI_{IH})$\\
+BJT saturation & $\beta I_B\ge (V_{CC}-V_{CE,sat})/R_C$; overdrive $=\beta I_B/I_{C,sat}$\\
+CMOS gate & NMOS: AND = series, OR = parallel; PMOS is the dual; $2n$ transistors for NAND/NOR\\\bottomrule
+\end{longtable}
+\normalsize

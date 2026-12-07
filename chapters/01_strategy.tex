@@ -1,0 +1,144 @@
+\chapter{Approaching Any Problem}\label{ch:strategy}
+This chapter is the method to fall back on when a question does not match anything you have practised. The professor's papers reward \textbf{reasoning from first principles in a new setting}: a familiar circuit in an unfamiliar story, a design with one twist, or a bug to find.
+
+\section{The universal six-step method}\index{problem solving!universal method}
+\index{don't-care}%AUTO
+\index{most negative number}%AUTO
+\index{POS}%AUTO
+\index{register transfer}%AUTO
+\index{SOP}%AUTO
+\index{state table}%AUTO
+\index{truth table}%AUTO
+\index{unused states}%AUTO
+\index{datapath}%AUTO
+\begin{instrbox}{every question}
+\begin{steps}
+\item \textbf{Read twice; underline the givens and box the unknowns.} Copy every number with its unit, and note which flip-flops trigger on which edge, which outputs are active-low, and what is signed.
+\item \textbf{Classify the object.} Decide what kind of thing it is:
+  \begin{itemize}
+  \item combinational (output depends only on inputs now);
+  \item sequential (has memory, so look for a clock or feedback);
+  \item datapath + control (registers plus an ASM);
+  \item timing (ns, MHz);
+  \item electrical (V, mA, $\Omega$);
+  \item Verilog semantics.
+  \end{itemize}
+  The class tells you which \emph{representation} to use next (Step 3).
+\item \textbf{Change representation.} Turn words or circuits into a table:
+  \begin{itemize}
+  \item combinational: a \emph{truth table};
+  \item sequential: a \emph{state table};
+  \item timing: a \emph{timing diagram} with a time axis;
+  \item register transfers: a \emph{trace table} (one row per clock);
+  \item Verilog: an \emph{event table} (time, region, statement, values).
+  \end{itemize}
+  Most ``hard'' questions become mechanical once they are tables.
+\item \textbf{Solve the smallest case first.} Use 1 or 2 bits, the first two clocks, or $n=2$. Find the pattern, then generalise to $n$ (this is how you answer the scaling questions: ``how does it grow with $n$'').
+\item \textbf{Apply the chapter procedure.} Look up the procedure box for that object and follow it step by step. Do not skip the don't-cares, the unused states or the boundary values.
+\item \textbf{Check before you write the answer.} Choose the checks that fit:
+  \begin{itemize}
+  \item substitute one test input;
+  \item test the extremes ($0$, the maximum, the most negative number, all 1s);
+  \item check units and orders of magnitude;
+  \item count (is the number of terms or gates or states consistent?);
+  \item confirm that every state has every exit.
+  \end{itemize}
+  Then write the answer in the \emph{exact form asked} (SOP, POS, decimal, binary, ns, MHz).
+\end{steps}
+\end{instrbox}
+
+\section{Ten moves that unlock unfamiliar questions}\index{problem solving!moves}
+\index{ASM block}%AUTO
+\index{critical path}%AUTO
+\index{decoder}%AUTO
+\index{don't-care}%AUTO
+\index{encoder}%AUTO
+\index{fan-out}%AUTO
+\index{hold time}%AUTO
+\index{mod-N counter}%AUTO
+\index{most negative number}%AUTO
+\index{multiplexer}%AUTO
+\index{non-blocking assignment}%AUTO
+\index{one-hot}%AUTO
+\index{PLA}%AUTO
+\index{power dissipation}%AUTO
+\index{priority encoder}%AUTO
+\index{ROM}%AUTO
+\index{setup time}%AUTO
+\index{shift register}%AUTO
+\index{unused states}%AUTO
+\index{datapath}%AUTO
+\begin{enumerate}[label=\textbf{M\arabic*.},leftmargin=*]
+\item \textbf{Name the hidden standard block.} Strange wording often hides a standard block:
+  \begin{itemize}
+  \item ``remembers whether a 1 has been seen'' is one flip-flop;
+  \item ``selects one of'' is a mux;
+  \item ``exactly one output active'' is a decoder;
+  \item ``highest wins'' is a priority encoder;
+  \item ``counts and wraps'' is a mod-$N$ counter;
+  \item ``bit by bit'' is a serial circuit (shift register + FSM).
+  \end{itemize}
+  \index{hidden standard block}
+\item \textbf{Write what each flip-flop means in words} (``$Q=1$ means an odd number of 1s so far''). This one sentence usually answers ``what does it do'' questions.
+\item \textbf{Simulate by hand with a table.} Write one row per clock, with columns for the present state, the inputs, the next-state logic, the next state and the outputs. Never trace in your head.\index{trace table}
+\item \textbf{Work backwards from the required output.} For a design, ask: when must the output be 1? That condition is your function. Write it as a sum of conditions.
+\item \textbf{Exploit don't-cares deliberately.} Unused codes, impossible inputs and ``never occurs'' are all don't-cares. Then \emph{check} where the don't-cares send the circuit (unused states!).\index{don't-care!exploiting}
+\item \textbf{Separate datapath from control.} Registers and adders are the datapath. ``When to do what'' is the control, an ASM. Treat them as two problems.\index{datapath!separation}
+\item \textbf{Find the critical path.} For a speed question, write the longest chain as a sum:
+\[t_{cq} + \text{gates} + t_{su}.\]
+For a hold question, use the shortest chain.\index{critical path}
+\item \textbf{Ask what happens at the clock edge.} Everything in one ASM block, and every non-blocking assignment, reads the values from \emph{before} the edge. Most ``off-by-one'' traps live here.\index{clock edge!rule}
+\item \textbf{Try the boundary values.} Try 0, all 1s, the most negative number ($-2^{n-1}$), equal operands, the first and last clock, an unused state at power-up, simultaneous inputs and a missing default.\index{boundary values}
+\item \textbf{Count resources honestly.} Count flip-flops ($\lceil\log_2 S\rceil$ for binary, $S$ for one-hot), gates or literals, PLA terms (shared), ROM bits ($2^n\times m$), clock cycles (states visited) and fan-out.
+\end{enumerate}
+
+\section{Recognising the professor's question patterns}\index{exam patterns}
+\index{don't-care}%AUTO
+\index{equivalent states}%AUTO
+\index{fan-out}%AUTO
+\index{lock-out}%AUTO
+\index{state table}%AUTO
+\index{unused states}%AUTO
+\index{\$display}%AUTO
+\index{\$monitor}%AUTO
+\index{\$strobe}%AUTO
+\index{arbiter}%AUTO
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.27\textwidth}X}
+\toprule
+\textbf{Pattern} & \textbf{What to do} \\\midrule
+\textbf{Complete the circuit or table} & Fill in by reading the specification row by row. The blanks are usually the cases with a twist (an unused state, an active-low line, a carry-in). \\
+\textbf{Find the bug} & Simulate the given design on a short input and compare it with the specification. Check, in this order: unused states (don't-cares that create false outputs or lock-out); edges (posedge vs negedge); active-low lines; widths and carries in Verilog; and ASM decisions using old values. \\
+\textbf{Scenario design} (vending, lift, lock, arbiter) & List the events and outputs. Draw the states as ``what must be remembered''. Write the state table, then minimise. Check every state against every input. \\
+\textbf{Scaling table} (``in terms of $n$'') & Solve $n=1,2,4$, then fit a formula: linear ($a n + b$), quadratic, $\log_2 n$ or $2^n$. State the units ($T_g$, gates, literals). \\
+\textbf{Verilog trace} & Build an event table (Ch.~\ref{ch:verilog}). Separate the active region from NBA updates, and \texttt{\$display} from \texttt{\$strobe}/\texttt{\$monitor}. \\
+\textbf{ASM timing} & Decisions see pre-edge values, and transfers in a block happen together. Count the visits to each state. \\
+\textbf{Electrical} & Draw the equivalent circuit for each logic state. Apply KVL and KCL with the given drops. For fan-out, take the minimum over the high and low states. \\\bottomrule
+\end{tabularx}
+
+\section{Sanity checks that catch most wrong answers}\index{sanity checks}
+\index{maxterm}%AUTO
+\index{minterm}%AUTO
+\index{Moore machine}%AUTO
+\index{most negative number}%AUTO
+\index{noise margin}%AUTO
+\index{POS}%AUTO
+\index{SOP}%AUTO
+\index{unused states}%AUTO
+\begin{itemize}
+\item \textbf{SOP or POS}: test one minterm and one maxterm. Check whether the expression could be simpler: is any term absorbed (e.g.\ $x + xy = x$)?
+\item \textbf{State machine}: every state needs an exit for every input combination; states must not be orphaned; a Moore output must depend on the state only; you must have checked what reset does.
+\item \textbf{Counter}: list the full sequence, including where each unused state goes.
+\item \textbf{Arithmetic}: convert back to decimal. For signed results, check the range $[-2^{n-1}, 2^{n-1}-1]$.
+\item \textbf{Timing}: the period must be larger than every delay you added. Frequency $=1/T$ (10\,ns $\leftrightarrow$ 100\,MHz).
+\item \textbf{Electrical}: currents in mA with resistances in k$\Omega$ give volts. $V_{OL}<V_{IL}$ and $V_{OH}>V_{IH}$, otherwise the noise margin is negative.
+\end{itemize}
+
+\section{Exam-time management (180 min, 105 marks)}\index{time management}
+\index{state table}%AUTO
+\begin{itemize}
+\item Budget \textbf{1.6 minutes per mark}. A 25-mark ASM question gets about 40 minutes, \emph{including} checking.
+\item Do the mechanical parts first: traces, tables, minimisation. Leave the one-line ``why'' parts for last, unless they unlock later parts.
+\item Answer-only boxes: put the \textbf{final form} in the box and keep your work on the rough sheet in the same order, so that you can re-check quickly.
+\item If you are stuck for more than 5 minutes, write the partial structure (state table headings, the formula with symbols) and move on.
+\end{itemize}

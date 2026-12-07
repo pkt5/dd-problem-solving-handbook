@@ -1,0 +1,61 @@
+\chapter{Registers and Shift Registers}\label{ch:registers}\index{register}
+\section{Registers with load}\index{register!parallel load}\index{clock gating}
+\index{clock skew}%AUTO
+\index{glitch}%AUTO
+\index{latch}%AUTO
+\index{multiplexer}%AUTO
+\begin{itemize}
+\item \textbf{Correct load}: each flip-flop gets $D_i=\text{LOAD}\cdot I_i+\text{LOAD}'\cdot Q_i$ (a 2-to-1 mux), and the clock goes to every flip-flop untouched.
+\item \textbf{Clock gating} (AND-ing the clock with LOAD) is \uline{bad}. It adds skew, because the gated clock arrives late. It can also produce glitches or extra edges if LOAD changes while the clock is high. It is used only with special latch-based gating cells.
+\end{itemize}
+
+\section{Shift registers and serial transfer}\label{sec:shift}\index{shift register}\index{serial transfer}
+\index{hold time}%AUTO
+\index{multiplexer}%AUTO
+\index{parallel load}%AUTO
+\index{shift register}%AUTO
+\index{universal shift register}%AUTO
+\begin{itemize}
+\item An $n$-bit shift register needs $n$ clocks to transfer a word serially. If the source's serial output is fed back to its own input, the source \textbf{keeps} its contents (it circulates).
+\item \textbf{Universal shift register} (74194 style), one 4-to-1 mux per stage with selects $S_1S_0$: 00 hold ($I_0=Q_i$); 01 shift right ($I_1=Q_{i+1}$, and the leftmost stage takes the serial input SIR); 10 shift left ($I_2=Q_{i-1}$, and the rightmost stage takes SIL); 11 parallel load ($I_3=$ input $i$).\index{universal shift register}
+\item Serial-in to parallel-out is a receiver. Parallel-in to serial-out is a transmitter (UART style, Mock~10).
+\end{itemize}
+\begin{trapbox}
+\begin{itemize}
+\item Check what ``right'' means in the question's own figure. In Mano, ``shift right'' moves data from $A_3$ toward $A_0$, and the serial input enters at $A_3$.
+\item An LSB-first serial receiver must shift \emph{toward} the LSB end (new bits enter at the MSB). Shifting the wrong way reverses the bit order.
+\end{itemize}
+\end{trapbox}
+
+\section{Serial adder and other serial machines}\label{sec:serialadder}\index{serial adder}
+\index{borrow}%AUTO
+\index{comparator}%AUTO
+\index{D flip-flop}%AUTO
+\index{full adder}%AUTO
+\index{JK flip-flop}%AUTO
+\index{two's complement}%AUTO
+\index{XOR}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.8,transform shape]
+\draw (0,1.5) rectangle (4,2.3) node[midway,font=\small]{Shift reg.\ A (augend/sum)};
+\draw (0,0) rectangle (4,0.8) node[midway,font=\small]{Shift reg.\ B (addend)};
+\draw (6,0.4) rectangle (7.6,2.0) node[midway,align=center]{FA};
+\draw (6,-1.4) rectangle (7.6,-0.4) node[midway]{D FF};
+\draw[-{Latex}] (4,1.9) -- (6,1.6) node[pos=0.5,above,font=\scriptsize]{$x$ (LSB)};
+\draw[-{Latex}] (4,0.4) -- (6,0.9) node[pos=0.5,below,font=\scriptsize]{$y$};
+\draw[-{Latex}] (7.6,1.6) -- (8.6,1.6) -- (8.6,2.9) -- (-0.6,2.9) -- (-0.6,1.9) -- (0,1.9);
+\node[font=\scriptsize] at (4,3.1) {sum $S$ shifted into A's serial input};
+\draw[-{Latex}] (7.6,0.8) -- (8.2,0.8) -- (8.2,-0.9) -- (7.6,-0.9);
+\draw[-{Latex}] (6,-0.9) -- (5.4,-0.9) -- (5.4,1.2) -- (6,1.2);
+\node[font=\scriptsize] at (8.8,0.0) {$C_{out}$};
+\node[font=\scriptsize] at (4.8,-0.6) {$z$ (carry)};
+\end{circuitikz}
+\end{center}
+\begin{formbox}{serial machines}
+\begin{itemize}
+\item \textbf{Serial adder}: bits enter LSB first, the sum $S=x\oplus y\oplus Q$ goes into A, and the carry flip-flop takes $Q^+=xy+xQ+yQ$ (cleared at the start). An $n$-bit addition takes $n$ clocks. With a JK flip-flop for the carry: $J=xy$, $K=x'y'$.
+\item \textbf{Serial subtractor} $A-B$: invert $y$ and \emph{preset} the carry flip-flop to 1. A final carry of 0 means a borrow ($A<B$).
+\item \textbf{Serial 2's complementer} (LSB first): $Q^+=Q+x$, $z=x\oplus Q$. It copies up to the first 1, then inverts. An MSB-first version cannot produce the output in the same cycle as the input.
+\item \textbf{Serial comparator}: with MSB first, the first difference decides the result and the state then stays. With LSB first, the latest difference overrides.
+\end{itemize}
+\end{formbox}

@@ -1,0 +1,148 @@
+\chapter{Quine--McCluskey (Tabulation) Method}\label{ch:qm}\index{Quine--McCluskey}
+\index{cost}%AUTO
+\index{cyclic chart}%AUTO
+\index{don't-care}%AUTO
+\index{equivalent states}%AUTO
+\index{essential prime implicant}%AUTO
+\index{K-map}%AUTO
+\index{minterm}%AUTO
+\index{POS}%AUTO
+\index{power dissipation}%AUTO
+\index{prime implicant}%AUTO
+\index{SOP}%AUTO
+\index{Petrick's method}%AUTO
+Use it when there are 5 or more variables, when the question asks for ``all prime implicants'', ``essential prime implicants'' or ``how many minimal solutions'', or when a K-map is error-prone. It is fully mechanical, so follow the steps exactly.
+
+\begin{procbox}{Quine--McCluskey}
+\begin{steps}
+\item \textbf{List} every minterm \emph{and every don't-care} in binary, grouped by the number of 1s (group 0, group 1, \ldots).
+\item \textbf{Combine} each term in group $i$ with each term in group $i+1$ that differs in \emph{exactly one} bit. Write the merged term with a dash in that position, and tick ($\checkmark$) \emph{both} parents.
+  \begin{itemize}
+  \item In later columns, only terms with \uline{dashes in the same positions} can combine.
+  \item List each merged term once (duplicates arise from different merge orders).
+  \end{itemize}
+\item \textbf{Repeat} column by column until nothing combines. Every \textbf{unticked} term is a \kw{prime implicant} (PI).
+\item \textbf{PI chart}: one row per PI, and one column per \uline{true minterm only} (don't-cares are \emph{not} columns). Put $\times$ where the PI covers the minterm.
+\item \textbf{Essential PIs}: a column with a single $\times$ makes its row essential. Select the EPIs, and delete every column they cover.
+\item \textbf{Reduce} what is left, repeating until done:
+  \begin{itemize}
+  \item \textbf{Row dominance}\index{row dominance}: if row $P$ covers every remaining column that row $Q$ covers, and $P$ costs no more, delete $Q$.
+  \item \textbf{Column dominance}\index{column dominance}: if column $a$ has $\times$ in every row where column $b$ does, delete $a$ (covering $b$ covers $a$).
+  \end{itemize}
+  New ``secondary essential'' PIs may appear.
+\item \textbf{Cyclic core} (every column has $\ge2$ crosses and nothing dominates): use \textbf{Petrick's method}\index{Petrick's method}.
+  \begin{itemize}
+  \item Write $P=\prod_{\text{columns}}(\text{sum of the PIs covering it})$.
+  \item Multiply out, absorbing as you go ($X+XY=X$).
+  \item Each product term is a complete cover; choose the ones with the fewest PIs, then the fewest literals.
+  \end{itemize}
+\item \textbf{Write} $F$ = EPIs + the chosen PIs. A PI with $k$ dashes in $n$ variables has $n-k$ literals.
+\end{steps}
+\end{procbox}
+
+\begin{shortbox}[(decimal method)]
+\index{Quine--McCluskey!decimal method}
+\begin{itemize}
+\item Two terms $a<b$ from adjacent groups combine iff $b-a=2^k$ \emph{and} $a$ does not already have bit $k$ set (equivalently, $a\,\&\,2^k=0$).
+\item Record the difference in brackets, e.g.\ $0,4\,(4)$. Terms combine later only if they have the \emph{same} bracket list, and the new bracket is again a power of two.
+\item The bracketed numbers are exactly the dash positions: $(4)$ means bit $B$ in $ABCD$. So $0,4\,(4)$ means $0{-}00$, which is $A'C'D'$.
+\end{itemize}
+\end{shortbox}
+
+\begin{example}{QM with don't-cares: $F=\Sigma m(4,5,6,8,9,10,13)+d(0,7,15)$}
+\textbf{Steps 1--3} (\checkmark = combined; PIs are labelled):\par
+\begin{center}\small
+\begin{tabular}{c|ll}
+\multicolumn{3}{c}{\textbf{Column I}}\\\toprule
+g0 & 0 & 0000 \checkmark\\\midrule
+g1 & 4 & 0100 \checkmark\\
+   & 8 & 1000 \checkmark\\\midrule
+g2 & 5 & 0101 \checkmark\\
+   & 6 & 0110 \checkmark\\
+   & 9 & 1001 \checkmark\\
+   & 10 & 1010 \checkmark\\\midrule
+g3 & 7 & 0111 \checkmark\\
+   & 13 & 1101 \checkmark\\\midrule
+g4 & 15 & 1111 \checkmark\\\bottomrule
+\end{tabular}\quad
+\begin{tabular}{ll}
+\multicolumn{2}{c}{\textbf{Column II}}\\\toprule
+0,4 (4) & 0-00 \;$P_1$\\
+0,8 (8) & -000 \;$P_2$\\\midrule
+4,5 (1) & 010- \checkmark\\
+4,6 (2) & 01-0 \checkmark\\
+8,9 (1) & 100- \;$P_3$\\
+8,10 (2) & 10-0 \;$P_4$\\\midrule
+5,7 (2) & 01-1 \checkmark\\
+5,13 (8) & -101 \checkmark\\
+6,7 (1) & 011- \checkmark\\
+9,13 (4) & 1-01 \;$P_5$\\\midrule
+7,15 (8) & -111 \checkmark\\
+13,15 (2) & 11-1 \checkmark\\\bottomrule
+\end{tabular}\quad
+\begin{tabular}{ll}
+\multicolumn{2}{c}{\textbf{Column III}}\\\toprule
+4,5,6,7 (1,2) & 01-{}- \;$P_6$\\\midrule
+5,7,13,15 (2,8) & -1-1 \;$P_7$\\\bottomrule
+\end{tabular}
+\end{center}
+The PIs are:
+\begin{itemize}
+\item $P_1=A'C'D'$, $P_2=B'C'D'$, $P_3=AB'C'$, $P_4=AB'D'$, $P_5=AC'D$;
+\item $P_6=A'B$, $P_7=BD$.
+\end{itemize}
+
+\textbf{Steps 4--6}: the PI chart, with columns for the true minterms only:
+\begin{center}\small
+\begin{tabular}{l|ccccccc}
+ & 4 & 5 & 6 & 8 & 9 & 10 & 13\\\midrule
+$P_1$ $A'C'D'$ & $\times$ &&&&&&\\
+$P_2$ $B'C'D'$ &&&& $\times$ &&&\\
+$P_3$ $AB'C'$ &&&& $\times$ & $\times$ &&\\
+$P_4$ $AB'D'$ &&&& $\times$ && \fbox{$\times$} &\\
+$P_5$ $AC'D$ &&&&& $\times$ && $\times$\\
+$P_6$ $A'B$ & $\times$ & $\times$ & \fbox{$\times$} &&&&\\
+$P_7$ $BD$ && $\times$ &&&&& $\times$\\
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Column 6 has only $P_6$, and column 10 has only $P_4$, so both are essential. Together they cover 4, 5, 6, 8 and 10.
+\item That leaves 9 and 13. $P_5$ covers both; any other choice needs two PIs ($P_3$ or $P_5$ for 9, plus $P_5$ or $P_7$ for 13).
+\end{itemize}
+\ans{$F=A'B+AB'D'+AC'D$, 3 terms and 8 literals, unique. EPIs: $A'B$ and $AB'D'$.}
+\end{example}
+
+\begin{example}{a cyclic chart and Petrick's method: $F(A,B,C)=\Sigma m(0,1,2,5,6,7)$}
+The PIs are:
+\begin{itemize}
+\item $a=A'B'$ (0,1), $b=A'C'$ (0,2), $c=B'C$ (1,5);
+\item $d=BC'$ (2,6), $e=AB$ (6,7), $f=AC$ (5,7).
+\end{itemize}
+Every minterm is covered by exactly two PIs, so there are no EPIs: the chart is \textbf{cyclic}.
+\[P=(a+b)(a+c)(b+d)(c+f)(d+e)(e+f).\]
+\begin{itemize}
+\item $(a+b)(a+c)=a+bc$, $(b+d)(d+e)=d+be$ and $(c+f)(e+f)=f+ce$.
+\item The product $(a+bc)(d+be)(f+ce)$ expands to terms including $adf$ and $bce$, each with 3 PIs; every other term has more PIs.
+\end{itemize}
+\ans{Two minimal SOPs: $A'B'+BC'+AC$ and $A'C'+B'C+AB$.}
+\end{example}
+
+\begin{trapbox}
+\begin{itemize}
+\item Don't-cares take part in combining but \textbf{never} become chart columns. A PI made only of don't-cares is useless.
+\item ``Essential'' is decided on the chart with true minterms only.
+\item \textbf{A function can have a unique minimal SOP even with few or no EPIs} (and vice versa). Always finish the cover.
+\item \textbf{Counting minimal solutions}: when several PIs tie for a column, count \emph{every} combination of equal cost. Independent choices multiply (2 choices $\times$ 2 choices = 4 MSPs).
+\item In column II and later, compare only terms with the same dash positions. Check that the bits differ in exactly one \emph{non-dash} place.
+\item For POS via QM, run QM on the \emph{off-set} (with the same don't-cares) to get $F'$, then complement.
+\end{itemize}
+\end{trapbox}
+
+\begin{instrbox}{``how many prime implicants / minimal forms''}
+\begin{enumerate}
+\item The number of PIs comes from the tabulation (count the unticked terms; check that duplicates were merged).
+\item The number of EPIs comes from single-cross columns.
+\item For the number of minimal SOPs, find the cost $c$ of the minimal cover of what is left after the EPIs, then count all covers of cost $c$ (Petrick lists them all).
+\item State the answers as numbers \emph{and} give one representative expression.
+\end{enumerate}
+\end{instrbox}

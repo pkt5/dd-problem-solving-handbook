@@ -1,0 +1,151 @@
+\chapter{Counters}\label{ch:counters}\index{counter}
+\section{Ripple (asynchronous) counters}\label{sec:ripple}\index{ripple counter}
+\index{BCD}%AUTO
+\index{BCD counter}%AUTO
+\index{glitch}%AUTO
+\index{JK flip-flop}%AUTO
+\index{ripple counter}%AUTO
+\index{T flip-flop}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.8,transform shape]
+\foreach \i/\x in {0/0,1/3,2/6,3/9} {
+  \draw (\x,0) rectangle ++(1.6,1.8);
+  \node at (\x+0.8,1.3) {T=1};
+  \node at (\x+0.8,0.5) {FF\i};
+  \draw (\x+1.6,1.3) -- ++(0.9,0) node[above left]{$Q_{\i}$};
+  \draw (\x,0.4) -- ++(0.25,0.15) -- ++(-0.25,0.15);
+  \draw (\x-0.13,0.55) circle (0.12);
+}
+\draw (-0.25,0.55) -- (-1,0.55) node[left]{CLK};
+\foreach \x in {1.6,4.6,7.6} { \draw (\x+0.9,1.3) node[circ]{} -- (\x+0.9,0.55) -- (\x+1.15,0.55); }
+\end{circuitikz}
+\end{center}
+\begin{formbox}{direction rules}
+\begin{tabular}{l|l|l}
+\toprule
+\textbf{Flip-flop edge} & \textbf{Next clock taken from} & \textbf{Counts}\\\midrule
+Negative edge & $Q$ & up\\
+Negative edge & $Q'$ & down\\
+Positive edge & $Q$ & down\\
+Positive edge & $Q'$ & up\\\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{itemize}
+\item \textbf{Mod-$N$ ripple} (e.g.\ decade): decode the count $N$ and apply an asynchronous clear (glitch: state $N$ appears briefly).
+\item Mano's BCD ripple counter uses JK flip-flops so that $Q_8$ blocks $Q_2$ after 1001.
+\item Starting at 1111 instead of 0000: use the direct \emph{set} inputs.
+\end{itemize}
+\end{formbox}
+
+\section{Synchronous counters}\label{sec:synccount}\index{synchronous counter}
+\index{BCD}%AUTO
+\index{excitation table}%AUTO
+\index{fan-in}%AUTO
+\index{JK flip-flop}%AUTO
+\index{self-correcting}%AUTO
+\index{T flip-flop}%AUTO
+\index{unused states}%AUTO
+\index{up/down counter}%AUTO
+\begin{formbox}{equations}
+\begin{itemize}
+\item \textbf{Binary up} (T or JK with $J=K=T$): $T_0=EN$, and $T_i=EN\cdot Q_0Q_1\cdots Q_{i-1}$. The carry out is $CO=EN\cdot Q_0\cdots Q_{n-1}$ (for cascading).
+\item \textbf{Binary down}: $T_i=EN\cdot Q_0'\cdots Q_{i-1}'$.
+\item \textbf{Up/down} ($U$ = up): $T_i=U\cdot\prod_{j<i} Q_j + U'\cdot\prod_{j<i}Q_j'$.
+\item \textbf{BCD (T flip-flops)}: $T_{Q1}=1$, $T_{Q2}=Q_8'Q_1$, $T_{Q4}=Q_2Q_1$, $T_{Q8}=Q_8Q_1+Q_4Q_2Q_1$. The output carry is $y=Q_8Q_1$.
+\item \textbf{Serial vs parallel gating}: a serial chain $T_i=T_{i-1}Q_{i-1}$ uses 2-input gates (fewer, but the delay grows with $n$). Parallel gating uses an $i$-input AND per stage (constant delay, larger fan-in).
+\end{itemize}
+\end{formbox}
+\begin{procbox}{counter with an arbitrary sequence (design)}\index{counter!arbitrary sequence}
+\begin{steps}
+\item List present $\to$ next for each state in the sequence. The unused codes are X.
+\item Choose the flip-flop type. For each bit, fill in the excitation entries (T: does it change? JK: 0X/1X/X1/X0).
+\item Minimise using the X entries.
+\item \textbf{Check every unused state} with the final equations (\S\ref{sec:unused}) and report where it goes.
+\end{steps}
+\end{procbox}
+\begin{example}{sequence 0, 1, 2, 4, 5, 6 with JK flip-flops ($ABC$)}
+\ans{$J_A=K_A=B$; \;$J_B=C$, $K_B=1$; \;$J_C=B'$, $K_C=1$. Unused: $011\to100$ and $111\to000$, so the counter is self-starting.}
+\end{example}
+
+\section{Counters with parallel load (74161 style)}\label{sec:loadcount}\index{counter!parallel load}
+\index{BCD}%AUTO
+\index{frequency divider}%AUTO
+\index{glitch}%AUTO
+\index{hold time}%AUTO
+\index{mod-N counter}%AUTO
+\index{synchronous counter}%AUTO
+The counter has inputs Clear (asynchronous, or synchronous in some parts), Load, Count and data $I$, with priority Clear $>$ Load $>$ Count $>$ hold. It provides a carry output when the count is 1111.
+\begin{procbox}{mod-$N$ from a 4-bit loadable counter}
+\begin{steps}
+\item \textbf{Load-on-terminal method}: detect the last state $N-1$ and Load 0. For example, BCD: $\text{Load}=Q_3Q_0$ at 1001. This is synchronous, so there is no glitch.
+\item \textbf{Load-a-start-value method}: Load $K$ when the carry-out (1111) appears. The sequence is $K..15$, which is mod $16-K$.
+\item \textbf{Asynchronous clear method}: decode $N$ (e.g.\ 1010 for decade, Clear $=(Q_3Q_1)'$ active-low). State $N$ appears for a moment (a glitch).
+\item \textbf{Down-counter with load} (Mock~7): load $N$ when the count is 0, which divides by $N+1$. Loading at count 1 divides by $N$.
+\end{steps}
+\end{procbox}
+\begin{trapbox}
+\begin{itemize}
+\item With a \emph{synchronous} clear or load you decode $N-1$. With an \emph{asynchronous} clear you decode $N$. Mixing them up gives mod $N\pm1$.
+\item Partial decoding is allowed only when the decoded bits are unique among the reachable states (e.g.\ $Q_3Q_1$ for 1010 in a decade counter).
+\end{itemize}
+\end{trapbox}
+
+\section{Ring, Johnson and LFSR}\label{sec:ringjohnson}\index{ring counter}\index{Johnson counter}\index{LFSR}
+\index{cyclic chart}%AUTO
+\index{decoder}%AUTO
+\index{don't-care}%AUTO
+\index{Johnson counter}%AUTO
+\index{LFSR}%AUTO
+\index{lock-out}%AUTO
+\index{multiplexer}%AUTO
+\index{one-hot}%AUTO
+\index{ROM}%AUTO
+\index{self-correcting}%AUTO
+\index{sequence generator}%AUTO
+\index{unused states}%AUTO
+\index{XOR}%AUTO
+\begin{formbox}{shift-register counters ($n$ flip-flops)}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l|l|l|l}
+\toprule
+& \textbf{Ring} & \textbf{Johnson (twisted ring)} & \textbf{Maximal LFSR}\\\midrule
+Feedback & last $Q\to$ first $D$ & last $Q'\to$ first $D$ & XOR of the taps\\
+States in cycle & $n$ & $2n$ & $2^n-1$ (all except 0\ldots0)\\
+Unused states & $2^n-n$ & $2^n-2n$ & 0\ldots0 (lock-up)\\
+Decoding & none (one-hot) & 2-input AND per state & needs a full decoder\\
+Self-starting? & no (needs a preset) & no (lock-out cycles) & no (0 locks)\\\bottomrule
+\end{tabular}
+\end{formbox}
+\begin{itemize}
+\item \textbf{Johnson decoding}: each state is identified by its unique $0/1$ boundary. For 4 bits $ABCE$ (shifting $A\to B\to C\to E$, $E'\to A$), the states are 0000, 1000, 1100, 1110, 1111, 0111, 0011, 0001. Then 0000 is $A'E'$, 1000 is $AB'$, 1100 is $BC'$, 1110 is $CE'$, 1111 is $AE$, 0111 is $A'B$, 0011 is $B'C$ and 0001 is $C'E$.
+\item \textbf{Johnson self-correction} (Mano): change $D_C=B$ to $D_C=(A+C)B$. Every invalid state then reaches the main cycle within a few clocks.
+\item \textbf{LFSR} (4 bits, shift right with new $A_3=A_1\oplus A_0$, or $A_3\oplus A_0$): period 15. A non-maximal tap such as $A_2\oplus A_0$ splits the state space into cycles of lengths $1, 6, 6, 3$.
+\item \textbf{XNOR feedback} instead of XOR: the lock-up state becomes all 1s.
+\end{itemize}
+\begin{procbox}{sequence generator for a given bit pattern (shift-register method)}\index{sequence generator}
+\begin{steps}
+\item For a pattern of length $L$, try $n=\lceil\log_2 L\rceil$ flip-flops. List all $L$ cyclic windows of $n$ bits. They must be distinct; if not, increase $n$.
+\item For each window, the next bit is the feedback $f$. The windows that do not occur are don't-cares. Minimise $f$.
+\item Check the unused windows (lock-up), and fix by assigning don't-cares if needed.
+\end{steps}
+Alternative: a mod-$L$ counter and a mux or ROM holding the pattern. This always works with $\lceil\log_2L\rceil$ flip-flops.
+\end{procbox}
+
+\section{Frequency division and duty cycle}\label{sec:divider}\index{frequency divider}\index{duty cycle}
+\index{binary counter}%AUTO
+\index{duty cycle}%AUTO
+\index{frequency divider}%AUTO
+\index{Johnson counter}%AUTO
+\index{mod-N counter}%AUTO
+\index{T flip-flop}%AUTO
+\begin{formbox}{dividers}
+\begin{itemize}
+\item Bit $Q_i$ of a binary counter gives $f/2^{i+1}$ at 50\% duty.
+\item The MSB of a mod-$N$ counter gives $f/N$, with duty = (number of states with MSB = 1)/$N$.
+\item A decoded terminal-count pulse gives $f/N$ at a duty of $1/N$.
+\item \textbf{Even $N$, 50\%}: divide by $N/2$, then a T flip-flop (toggle on each terminal pulse). A Johnson counter of $N/2$ stages gives $f/N$ at 50\% directly.
+\item \textbf{Odd $N$, 50\%}: take a mod-$N$ output that is high for $(N-1)/2$ cycles, delay it half a cycle with a \emph{negative-edge} flip-flop, and OR the two. The result is high for $N/2$ cycles.
+\item Cascading: the division ratios multiply (e.g.\ $50\,\text{MHz}\to1\,\text{Hz}$ is $\div 5\times10^7$).
+\end{itemize}
+\end{formbox}

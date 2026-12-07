@@ -1,0 +1,121 @@
+\chapter{ASM Charts, RTL Design and Controllers}\label{ch:asm}\index{ASM chart}
+\section{Elements and the timing rule}\index{ASM chart!timing rule}
+\index{ASM block}%AUTO
+\index{conditional box}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{register transfer}%AUTO
+\index{state box}%AUTO
+\index{status signal}%AUTO
+\begin{center}
+\begin{tikzpicture}[font=\small,>=Latex,node distance=6mm]
+\node[draw,rectangle,minimum width=26mm,minimum height=8mm,label={[font=\scriptsize]left:$T_0$}] (s0) {Initial state};
+\node[draw,diamond,aspect=2,inner sep=1pt,below=of s0] (d0) {$S$};
+\node[draw,rounded corners=3mm,minimum width=30mm,below right=4mm and -6mm of d0,align=center] (c0) {$A\gets0,\;C\gets0$\\$P\gets n$};
+\node[draw,rectangle,minimum width=26mm,minimum height=8mm,below=24mm of d0,label={[font=\scriptsize]left:$T_1$}] (s1) {$P\gets P-1$};
+\node[draw,diamond,aspect=2,inner sep=1pt,below=of s1] (d1) {$Q_0$};
+\node[draw,rounded corners=3mm,below right=4mm and -6mm of d1,align=center] (c1) {$A\gets A+B$\\$C\gets C_{out}$};
+\node[draw,rectangle,minimum width=30mm,minimum height=8mm,below=24mm of d1,label={[font=\scriptsize]left:$T_2$},align=center] (s2) {shift right $CAQ$\\$C\gets0$};
+\node[draw,diamond,aspect=2,inner sep=1pt,below=of s2] (d2) {$Z$};
+\draw[->] (s0) -- (d0);
+\draw[->] (d0.east) node[above right]{1} -| (c0.north);
+\draw[->] (d0.west) node[above left]{0} -- ++(-0.9,0) |- ($(s0.north)+(0,0.4)$) -- (s0.north);
+\draw[->] (c0.south) |- ($(s1.north)+(0,0.4)$) -- (s1.north);
+\draw[->] (s1) -- (d1);
+\draw[->] (d1.east) node[above right]{1} -| (c1.north);
+\draw[->] (d1.west) node[above left]{0} -- ++(-0.9,0) |- ($(s2.north)+(0,0.4)$) -- (s2.north);
+\draw[->] (c1.south) |- ($(s2.north)+(0,0.4)$);
+\draw[->] (s2) -- (d2);
+\draw[->] (d2.west) node[above left]{0} -- ++(-1.6,0) |- ($(s1.north)+(0,0.4)$);
+\draw[->] (d2.east) node[above right]{1} -- ++(2.6,0) |- ($(s0.north)+(0,0.4)$);
+\draw[dashed] ($(s0.north west)+(-0.3,0.25)$) rectangle ($(c0.south east)+(0.2,-0.15)$);
+\node[font=\scriptsize,anchor=west] at ($(c0.east)+(0.3,0.6)$) {one ASM block};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+\item \textbf{State box} (rectangle): the state's name and its \emph{unconditional} (Moore) register operations and outputs.
+\item \textbf{Decision box} (diamond): a test on status signals or inputs.
+\item \textbf{Conditional box} (rounded): operations and outputs performed only on that path (Mealy).
+\item An \textbf{ASM block} is one state box plus all the decision and conditional boxes until the next state boxes. \emph{One block = one clock cycle.}
+\end{itemize}
+\begin{formbox}{the timing rule (most traps come from here)}
+\begin{enumerate}
+\item All register transfers in a block (state box \emph{and} the conditional boxes taken) happen \textbf{together, at the clock edge that leaves the block}.
+\item Every decision inside the block uses the values from \emph{before} that edge. So \verb|K <- K+1| followed by a decision on $K=7$ in the same block tests the \emph{old} K.
+\item Consequence for counting loops: a block that increments $K$ from 0 and leaves when (old) $K=m$ runs $m+1$ times.
+\item Operations assigned in different blocks happen in successive cycles. In Mano's multiplier above, $P$ is decremented in $T_1$, so $T_2$'s test $Z$ already sees the new $P$.
+\end{enumerate}
+\end{formbox}
+
+\section{From an ASM chart to hardware}\index{controller design}
+\index{comparator}%AUTO
+\index{D flip-flop}%AUTO
+\index{don't-care}%AUTO
+\index{Gray code}%AUTO
+\index{K-map}%AUTO
+\index{multiplexer}%AUTO
+\index{one-hot}%AUTO
+\index{register transfer}%AUTO
+\index{unused states}%AUTO
+\index{datapath}%AUTO
+\index{status signal}%AUTO
+\index{controller design}%AUTO
+\begin{procbox}{design the control unit}
+\begin{steps}
+\item \textbf{List the datapath} the chart needs: registers with widths (the widest value!), counters, adders, comparators, muxes. Name the \textbf{status signals} (e.g.\ $Z=(P=0)$, $E=(A=B)$, $Q_0$).
+\item \textbf{Control signals}: for each register operation, write it as the OR, over the places it occurs, of (state $\cdot$ path condition). For example, $\text{LOAD}=T_1Q_0$ and $\text{SHIFT}=T_2$.
+\item \textbf{State table}: present state, the inputs that matter, next state, outputs.
+\item \textbf{Implement} with one of:
+  \begin{itemize}
+  \item \textbf{One-hot}: one D flip-flop per state, with $D_{T_i}=\sum_{\text{arcs }j\to i} T_j\cdot(\text{path condition})$.
+  \item \textbf{Binary} or \textbf{Gray} with D flip-flops: K-maps of the next-state bits.
+  \item \textbf{Mux-based}: one mux per state bit, selected by the present state. The data input for state $j$ is the condition under which the next state has that bit equal to 1 (0, 1, or a status expression).
+  \end{itemize}
+\item \textbf{Check}: every state has an exit for every combination of conditions, and the reset state matches the chart's initial state.
+\end{steps}
+\end{procbox}
+\begin{example}{one-hot and binary control for the multiplier chart above}
+\textbf{One-hot}:
+\[D_{T_0}=T_0S'+T_2Z,\qquad D_{T_1}=T_0S+T_2Z',\qquad D_{T_2}=T_1.\]
+\textbf{Control signals}: Initialize $=T_0S$ ($A\gets0$, $C\gets0$, $P\gets n$), Decrement $=T_1$, Load (add) $=T_1Q_0$, Shift $=T_2$.
+
+\textbf{Binary} ($T_0=00$, $T_1=01$, $T_2=10$, and 11 unused):
+\[D_{G_1}=T_1,\qquad D_{G_0}=T_0S+T_2Z',\]
+where $T_0=G_1'G_0'$, $T_1=G_0$ (using 11 as a don't-care) and $T_2=G_1$.
+
+\textbf{Mux control}: for $G_1$, the mux inputs over states 00, 01, 10 are $0$, $1$, $0$. For $G_0$ they are $S$, $0$, $Z'$.
+
+\textbf{Cycles} for $n$ bits: 1 cycle in $T_0$ with $S=1$, then $n$ visits each to $T_1$ and $T_2$, so $1+2n$ cycles before returning to $T_0$.
+\end{example}
+
+\section{RTL design method for a new problem}\label{sec:rtl}\index{RTL design}
+\index{conditional box}%AUTO
+\index{GCD}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{most negative number}%AUTO
+\index{multiplexer}%AUTO
+\index{overflow}%AUTO
+\index{register transfer}%AUTO
+\index{state box}%AUTO
+\index{Verilog!generate}%AUTO
+\index{status signal}%AUTO
+\begin{instrbox}{``design a system that computes \ldots'' (GCD, averager, converter, lift, \ldots)}
+\begin{enumerate}
+\item \textbf{Write the algorithm as a loop in words.} For example, ``while $A\ne B$: subtract the smaller from the larger''.
+\item \textbf{Each assignment becomes a register transfer; each test becomes a status signal.} Variables that change together can share a block. A value that is used and changed in the same block is read as its old value.
+\item \textbf{Draw the ASM}: an idle state waiting for $S$; a load block; the loop block(s); a done state.
+\item \textbf{Size the registers} from the worst case. Examples: a sum of 8 samples of 8 bits needs 11 bits; $\times 10$ accumulation for 3 decimal digits needs 10 bits.
+\item \textbf{Count the cycles}: the visits per state times the iterations, plus load and done. Find the worst case by reasoning about the loop variable. Look for degenerate inputs (zero, equal operands, the most negative number) that cause infinite loops or overflow.
+\item \textbf{Merge states} when the operations are independent and there is enough hardware. A shift is wiring and costs no cycle; two additions need two adders to be done in one cycle.
+\end{enumerate}
+\end{instrbox}
+\begin{trapbox}
+\begin{itemize}
+\item A loop counter tested in the same block as its increment runs one extra time (see the timing rule). Questions such as ``why test $K=7$ and not $K=8$'' are asking exactly this.
+\item A decision on a register written in the \emph{previous} block sees the new value.
+\item \textbf{Mealy outputs} in conditional boxes are asserted during the cycle when the condition is true. \textbf{Moore outputs} in the state box are asserted for the whole state.
+\item An algorithm with subtraction loops can hang on 0 (e.g.\ GCD with an operand of 0). Add a guard decision.
+\item Reusing one adder for two different operations needs input muxes; their select is the state signal.
+\end{itemize}
+\end{trapbox}

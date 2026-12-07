@@ -1,0 +1,252 @@
+\chapter{Sequential Circuits: Latches, Flip-Flops, Analysis and Design}\label{ch:seq}
+\section{Latches and flip-flops}\label{sec:ffs}\index{latch}\index{flip-flop}
+\index{characteristic table}%AUTO
+\index{D flip-flop}%AUTO
+\index{edge-triggered}%AUTO
+\index{excitation table}%AUTO
+\index{flip-flop conversion}%AUTO
+\index{hold time}%AUTO
+\index{JK flip-flop}%AUTO
+\index{latch}%AUTO
+\index{NAND}%AUTO
+\index{NOR}%AUTO
+\index{race}%AUTO
+\index{shift register}%AUTO
+\index{SR latch}%AUTO
+\index{T flip-flop}%AUTO
+\index{XOR}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.85,transform shape]
+\draw (2,1.2) node[nor port] (n1) {};
+\draw (2,-1.2) node[nor port] (n2) {};
+\draw (n1.in 1) -- ++(-1.2,0) node[left]{$R$};
+\draw (n2.in 2) -- ++(-1.2,0) node[left]{$S$};
+\draw (n1.out) -- ++(0.8,0) node[right]{$Q$};
+\draw (n2.out) -- ++(0.8,0) node[right]{$Q'$};
+\draw (n1.out) ++(0.4,0) node[circ]{} -- ++(0,-0.9) -- ($(n2.in 1)+(-0.5,0.6)$) -- ($(n2.in 1)+(-0.5,0)$) -- (n2.in 1);
+\draw (n2.out) ++(0.4,0) node[circ]{} -- ++(0,0.9) -- ($(n1.in 2)+(-0.5,-0.6)$) -- ($(n1.in 2)+(-0.5,0)$) -- (n1.in 2);
+\node[font=\small,align=left,anchor=west] at (4.2,0) {\textbf{NOR SR latch}: $SR=10$ set, $01$ reset, $00$ hold,\\$11$ \uline{forbidden} ($Q=Q'=0$; then $11\to00$ races).\\[3pt]\textbf{NAND $S'R'$ latch}: active-low; $S'R'=00$ forbidden ($Q=Q'=1$).\\[3pt]\textbf{D latch}: $S=D\,C$, $R=D'\,C$; transparent while $C=1$.};
+\end{circuitikz}
+\end{center}
+\begin{formbox}{characteristic and excitation tables}\index{characteristic equation}\index{excitation table}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{l|l|l}
+\toprule
+\textbf{FF} & \textbf{Characteristic equation $Q^+$} & \textbf{Excitation ($Q\to Q^+$: 0$\to$0, 0$\to$1, 1$\to$0, 1$\to$1)}\\\midrule
+D & $Q^+=D$ & $D$ = 0, 1, 0, 1 \quad ($D=Q^+$)\\
+JK & $Q^+=JQ'+K'Q$ & $JK$ = 0X, 1X, X1, X0\\
+T & $Q^+=T\oplus Q$ & $T$ = 0, 1, 1, 0 \quad ($T=Q\oplus Q^+$)\\
+SR & $Q^+=S+R'Q$ \;($SR=0$) & $SR$ = 0X, 10, 01, X0\\\bottomrule
+\end{tabular}
+
+\smallskip
+\begin{itemize}
+\item \textbf{JK}: 00 hold, 01 reset, 10 set, 11 toggle.
+\item \textbf{Edge-triggered}: the output changes only at the active edge (a triangle on the clock input; a bubble means the negative edge).
+\item \textbf{Direct (asynchronous) inputs} PRE and CLR act immediately, override the clock, and are usually active-low.
+\end{itemize}
+\end{formbox}
+\begin{procbox}{converting one flip-flop type into another}\index{flip-flop!conversion}
+To build a ``target'' flip-flop from an ``available'' one:
+\begin{steps}
+\item Write the target's characteristic table, with inputs and $Q$ giving $Q^+$.
+\item For each row, use the \emph{available} flip-flop's \emph{excitation} table to find the input it needs to make $Q\to Q^+$.
+\item Minimise that input as a function of the target's inputs and $Q$.
+\end{steps}
+Results to remember:
+\begin{itemize}
+\item JK from D: $D=JQ'+K'Q$. \quad T from D: $D=T\oplus Q$.
+\item D from JK: $J=D$, $K=D'$. \quad T from JK: $J=K=T$.
+\item D from T: $T=D\oplus Q$. \quad JK from T: $T=JQ'+KQ$.
+\end{itemize}
+\end{procbox}
+\begin{trapbox}
+\begin{itemize}
+\item A \textbf{latch} is transparent: any change on $D$ while $C=1$ passes through. A latch-based counter or shift register races. Flip-flops are edge-triggered precisely to stop this.
+\item A ``PC'' or other invented flip-flop in a question: derive its characteristic table from the description, then convert as above (Mock~1 style).
+\item With the NOR latch in the forbidden state, ``which value wins'' when both inputs return to 0 depends on the delays: it is a \textbf{race}, and the answer is ``unpredictable''.
+\end{itemize}
+\end{trapbox}
+
+\section{Analysis of clocked sequential circuits}\label{sec:analysis}\index{analysis!sequential}
+\index{characteristic table}%AUTO
+\index{D flip-flop}%AUTO
+\index{equivalent states}%AUTO
+\index{JK flip-flop}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{sequence detector}%AUTO
+\index{state diagram}%AUTO
+\index{state reduction}%AUTO
+\index{state table}%AUTO
+\index{unused states}%AUTO
+\index{XOR}%AUTO
+\begin{procbox}{analysis (``what does this circuit do?'')}
+\begin{steps}
+\item Write each flip-flop's \textbf{input equations} ($D_A=\ldots$, $J_A=\ldots$, $K_A=\ldots$) and the output equations, reading straight from the circuit.
+\item Substitute into the characteristic equations to get \textbf{next-state equations}. For example, for JK: $A^+=J_AA'+K_A'A$.
+\item Fill in the \textbf{state table}: one row per (present state, input), with columns for the next state and the output. Output depends on the input: \textbf{Mealy}\index{Mealy}. Output depends on the state only: \textbf{Moore}\index{Moore}.
+\item Draw the \textbf{state diagram}. Mealy arcs are labelled input/output; Moore states contain the output.
+\item \textbf{Interpret}: name each state in words (M2), reduce equivalent states, and look at what makes the output 1.
+\item Check the unused states and the reset state.
+\end{steps}
+\end{procbox}
+\begin{example}{analysis with D flip-flops}
+$A^+=Ax+Bx$, $B^+=A'x$, $y=(A+B)x'$.
+\begin{center}\small\begin{tabular}{c|cc|cc}
+$AB$ & $x=0$ & $x=1$ & $y\,(x{=}0)$ & $y\,(x{=}1)$\\\hline
+00 & 00 & 01 & 0 & 0\\
+01 & 00 & 11 & 1 & 0\\
+10 & 00 & 10 & 1 & 0\\
+11 & 00 & 10 & 1 & 0
+\end{tabular}\end{center}
+\begin{itemize}
+\item States 10 and 11 have identical rows. 01 goes to 11 ($\equiv$10) on $x=1$, so it is equivalent too.
+\item Two classes remain: ``last input was 0'' $\{00\}$ and ``last input was 1'' $\{01,10,11\}$.
+\end{itemize}
+\ans{A Mealy detector of the pattern ``10'': $y=1$ when $x=0$ follows a 1. The 3 flip-flops' worth of states reduce to 2 states (1 flip-flop).}
+\end{example}
+\begin{example}{analysis with JK flip-flops}
+$J_A=B$, $K_A=Bx'$, $J_B=x'$, $K_B=A\oplus x$. Substitute into $Q^+=JQ'+K'Q$:
+\[A^+=A'B+AB'+Ax,\qquad B^+=B'x'+B(A\oplus x)'.\]
+\begin{center}\small\begin{tabular}{c|cc}
+$AB$ & $x=0$ & $x=1$\\\hline
+00 & 01 & 00\\
+01 & 11 & 10\\
+10 & 11 & 10\\
+11 & 00 & 11
+\end{tabular}\end{center}
+\end{example}
+
+\section{Design of clocked sequential circuits}\label{sec:design}\index{design!sequential}
+\index{don't-care}%AUTO
+\index{excitation table}%AUTO
+\index{JK flip-flop}%AUTO
+\index{K-map}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{one-hot}%AUTO
+\index{state assignment}%AUTO
+\index{state reduction}%AUTO
+\index{unused states}%AUTO
+\begin{procbox}{synchronous design}
+\begin{steps}
+\item \textbf{State diagram from the words.} Each state answers ``what must I remember?''. Decide Mealy or Moore (Moore needs a separate state for each output value).
+\item \textbf{State table}, then \textbf{reduce} it (\S\ref{sec:reduction}).
+\item \textbf{Assign codes} (\S\ref{sec:assign}). Binary needs $\lceil\log_2 S\rceil$ flip-flops; one-hot needs $S$. The unused codes become don't-cares.
+\item \textbf{Excitation}: for D, the input is the next state. For JK and T, use the excitation table per bit, which gives many X entries (JK usually gives simpler logic).
+\item \textbf{Minimise} each flip-flop input and output with K-maps, using the unused states as X.
+\item \textbf{Check the unused states} with the \emph{final} equations (\S\ref{sec:unused}). Draw the logic.
+\end{steps}
+\end{procbox}
+
+\section{Sequence detectors}\label{sec:seqdet}\index{sequence detector}
+\index{D flip-flop}%AUTO
+\index{glitch}%AUTO
+\index{JK flip-flop}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{sequence detector}%AUTO
+\begin{procbox}{building the detector for pattern $p$ of length $L$}
+\begin{steps}
+\item \textbf{States} = ``the longest prefix of $p$ matched so far'': $S_0..S_{L-1}$ for Mealy, and $S_0..S_L$ for Moore ($S_L$ = just detected, output 1).
+\item From $S_k$, on the matching bit, go to $S_{k+1}$ (Mealy: from $S_{L-1}$ output 1).
+\item On a \emph{mismatch} (and after a detection), go to the state for the \textbf{longest proper prefix of $p$ that is a suffix of the input seen so far}. Compute it by writing the string and sliding.
+\item \textbf{Non-overlapping}: after a detection, restart from $S_0$ (the next match may not reuse bits).
+\end{steps}
+\end{procbox}
+\begin{example}{detector for 1101 (overlapping): Mealy and Moore, with D and JK}
+\textbf{Mealy} (states $S_0$ = nothing, $S_1$ = 1, $S_2$ = 11, $S_3$ = 110):
+\begin{center}\small\begin{tabular}{c|c|cc}
+State & Code $Q_1Q_0$ & $x=0$ & $x=1$\\\hline
+$S_0$ & 00 & $S_0$/0 & $S_1$/0\\
+$S_1$ & 01 & $S_0$/0 & $S_2$/0\\
+$S_2$ & 11 & $S_3$/0 & $S_2$/0\\
+$S_3$ & 10 & $S_0$/0 & $S_1$/\textbf{1}
+\end{tabular}\end{center}
+\begin{itemize}
+\item D flip-flops: $D_1=Q_1Q_0+Q_0x$, $D_0=x$, $z=Q_1Q_0'x$.
+\item JK flip-flops: $J_1=Q_0x$, $K_1=Q_0'$, $J_0=x$, $K_0=x'$.
+\end{itemize}
+\textbf{Moore} (add $S_4$ = 1101 seen, $z=1$). From $S_4$: on 0 the input ends in ``11010'', so go to $S_0$; on 1 it ends in ``11011'', so go to $S_2$. Use the codes $S_0..S_4=000,001,011,010,110$:
+\begin{itemize}
+\item $D_2=Q_2'Q_1Q_0'x$
+\item $D_1=Q_1Q_0+Q_1x+Q_0x$
+\item $D_0=Q_2x+Q_1'x+Q_0x$
+\item $z=Q_2$
+\end{itemize}
+\ans{For $x=1,1,0,1,1,0,1,0$ the Moore states are $S_1,S_2,S_3,S_4,S_2,S_3,S_4,S_0$, so $z=1$ in clocks 4 and 7 (overlap reused ``1'').}
+\end{example}
+\begin{trapbox}
+\begin{itemize}
+\item The failure transition is \emph{not} always to $S_0$ or $S_1$. For 1101 in $S_2$ (``11''), a 1 keeps you in $S_2$.
+\item A Moore output appears one clock \emph{later} than a Mealy output (it is in the state \emph{after} the edge). A Mealy output can glitch when $x$ changes mid-cycle.
+\end{itemize}
+\end{trapbox}
+
+\section{State reduction (equivalent states)}\label{sec:reduction}\index{state reduction}\index{equivalent states}
+\index{don't-care}%AUTO
+\index{equivalent states}%AUTO
+\index{partition refinement}%AUTO
+\index{state reduction}%AUTO
+\index{state table}%AUTO
+\textbf{Definition}: two states are equivalent if, for every input sequence, they produce the same output sequence. In table terms: \emph{for every input they give the same output and go to equivalent next states}.
+\begin{procbox}{partition refinement}\index{partition refinement}
+\begin{steps}
+\item $P_1$: group the states with identical output rows (the outputs for every input).
+\item $P_{k+1}$: within each group, split states whose next states (for some input) lie in \emph{different} groups of $P_k$.
+\item Stop when nothing splits. Each group is one state. Replace every state in a group by one representative.
+\end{steps}
+Alternative, quick for small tables: \textbf{row matching}. Find two rows with the same next states and outputs, delete one, rename it everywhere, and repeat.
+\end{procbox}
+\begin{example}{Mano's 7-state table reduces to 5}
+\begin{center}\small\begin{tabular}{c|cc}
+ & $x=0$ & $x=1$\\\hline
+a & a/0 & b/0\\ b & c/0 & d/0\\ c & a/0 & d/0\\ d & e/0 & f/1\\ e & a/0 & f/1\\ f & g/0 & f/1\\ g & a/0 & f/1
+\end{tabular}\end{center}
+\begin{itemize}
+\item Row matching: $g$ has the same row as $e$, so $g\equiv e$. Then $f$'s row becomes $e/0,\,f/1$, the same as $d$'s, so $f\equiv d$.
+\item The groups are $\{a\},\{b\},\{c\},\{d,f\},\{e,g\}$.
+\end{itemize}
+\ans{5 states, and still 3 flip-flops (reducing 7 states to 5 saves no flip-flop, but adds 3 don't-care codes).}
+\end{example}
+
+\section{State assignment}\label{sec:assign}\index{state assignment}\index{one-hot}
+\index{Gray code}%AUTO
+\begin{formbox}{options}
+\begin{itemize}
+\item \textbf{Binary}: $\lceil\log_2 S\rceil$ flip-flops.
+\item \textbf{Gray}: adjacent states differ in one bit, good for sequential counters.
+\item \textbf{One-hot}: $S$ flip-flops, exactly one is 1. The next-state equation is the OR, over the arcs into the state, of (source state $\cdot$ condition). Outputs are ORs of states. It is fast and easy, but uses more flip-flops.
+\end{itemize}
+\textbf{Heuristics} for simpler logic: give adjacent codes to
+\begin{enumerate}[(a)]
+\item states with the same next state (for a given input);
+\item next states of the same present state;
+\item states with the same output.
+\end{enumerate}
+\end{formbox}
+
+\section{Unused states: lock-out and self-correction}\label{sec:unused}\index{unused states}\index{lock-out}\index{self-correcting}
+\index{cost}%AUTO
+\index{don't-care}%AUTO
+\index{K-map}%AUTO
+\index{lock-out}%AUTO
+\index{Moore machine}%AUTO
+\index{power dissipation}%AUTO
+\index{self-correcting}%AUTO
+\index{unused states}%AUTO
+\begin{procbox}{checking unused states}
+\begin{steps}
+\item List the unused codes. Substitute each into the \emph{final minimised} equations (the don't-cares have now been assigned values).
+\item Draw where each goes. If every unused state eventually enters the main cycle, the circuit is \textbf{self-starting} (self-correcting). If some form their own loop, there is \textbf{lock-out}.
+\item Also check the \textbf{outputs} in the unused states: a Moore output decoded with a don't-care may be 1 there (a false output at power-up).
+\item \textbf{Fix} by assigning a specific next state to the offending don't-care and redoing the K-map, or by adding a reset. State the cost (extra literals or gates).
+\end{steps}
+\end{procbox}
+\begin{trapbox}
+\begin{itemize}
+\item ``Self-correcting'' is decided on the equations you actually implement, not on the table with X entries.
+\item Questions often ask how many clocks an unused state takes to reach the cycle. Trace it.
+\end{itemize}
+\end{trapbox}

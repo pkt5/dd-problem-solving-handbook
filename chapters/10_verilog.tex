@@ -1,0 +1,143 @@
+\chapter{Verilog at the Conceptual Level}\label{ch:verilog}\index{Verilog}
+\section{Modelling styles and data types}
+\index{Verilog!parameter}%AUTO
+\begin{itemize}
+\item \textbf{Gate level}: \verb|and g1(out, a, b);| (output first). \textbf{Dataflow}: \verb|assign y = a & b;| (the target must be a \texttt{wire}, a net). \textbf{Behavioural}: \verb|always|/\verb|initial| blocks (the target must be a \texttt{reg} or \texttt{integer}, a variable).\index{Verilog!wire vs reg}
+\item A \texttt{reg} does \emph{not} imply a flip-flop. The hardware depends on how the block is written.
+\item \texttt{integer} is a 32-bit signed type. Unsized literals (\verb|5|) are 32 bits. \verb|4'b1x0z| is a sized literal with x and z.
+\item \verb|parameter| is a constant that can be overridden per instance: \verb|#(.N(8))|, or positionally \verb|#(3,5)| in declaration order. \verb|localparam| cannot be overridden.
+\item \verb|initial| blocks and \verb|#delay|s are ignored by synthesis (simulation only).
+\end{itemize}
+
+\section{Operators, widths and values}\label{sec:vops}\index{Verilog!operators}\index{Verilog!bit widths}
+\index{non-blocking assignment}%AUTO
+\index{parity}%AUTO
+\begin{formbox}{operator table}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{p{0.24\linewidth}p{0.7\linewidth}}
+Bitwise & \verb=~ & | ^ ~^=: bit by bit. With unequal widths, the shorter operand is zero-extended.\\
+Reduction & \verb=&a |a ^a ~&a ~|a ~^a=: one bit from all the bits of \texttt{a} (\verb|^a| is the parity).\\
+Logical & \verb=! && ||=: the result is 1 bit (non-zero counts as true).\\
+Relational / equality & \verb|< > <= >= == !=| give 1 bit and give \textbf{x} if any bit is x or z. \verb|=== !==| compare x and z \emph{literally} and always give 0 or 1.\\
+Shift & \verb|<< >>| are logical (fill with 0). \verb|<<< >>>| are arithmetic: \verb|>>>| copies the sign \emph{only if the operand is signed}.\\
+Concatenation & \verb|{a, b}|, replication \verb|{3{a}}|. Every operand must be sized.\\
+Conditional & \verb|s ? a : b|. If \texttt{s} is x, the bits of \texttt{a} and \texttt{b} are merged (equal bits are kept, others become x).\\
+Arithmetic & \verb|+ - * / %|. Integer division truncates. Any x operand makes the whole result x.\\
+\end{tabular}
+
+\smallskip
+\textbf{Width rule}: an expression is evaluated at the width of the \emph{largest operand including the left-hand side}, then truncated or extended to fit the LHS.
+\begin{itemize}
+\item \verb|wire [4:0] s = a + b;| with 4-bit \texttt{a} and \texttt{b} \textbf{keeps} the carry.
+\item \verb|wire [3:0] s = a + b;| drops it.
+\item \textbf{Signedness}: an expression is signed only if \emph{all} its operands are signed. Mixing in one unsigned operand makes the whole expression unsigned.
+\end{itemize}
+\end{formbox}
+
+\section{Procedural blocks, blocking and non-blocking}\label{sec:blocking}\index{blocking assignment}\index{non-blocking assignment}
+\index{case statement}%AUTO
+\index{don't-care}%AUTO
+\index{latch}%AUTO
+\index{non-blocking assignment}%AUTO
+\index{sensitivity list}%AUTO
+\index{shift register}%AUTO
+\index{state reduction}%AUTO
+\index{Verilog!always block}%AUTO
+\begin{formbox}{rules that decide the hardware}
+\begin{enumerate}
+\item \verb|always @(posedge clk)| infers flip-flops for every variable assigned in it. Use \textbf{non-blocking} \verb|<=| there.
+\item With \verb|<=|, every right-hand side is read \emph{before} any update (all at the edge). So \verb|a <= b; b <= a;| swaps, and the order of the statements does not matter.
+\item With blocking \verb|=| in a clocked block, statements execute in order. So \verb|b = a; c = b;| makes \texttt{c} get the \emph{new} \texttt{b}: the shift register collapses to one stage. Reversing the order (\verb|c = b; b = a;|) restores the shift register.
+\item \verb|always @(*)| is combinational. Use \texttt{=}, and assign \textbf{every} output on \textbf{every} path (defaults at the top). Otherwise a \textbf{latch} is inferred.\index{latch inference}
+\item An \textbf{incomplete sensitivity list} (\verb|always @(a)| when \texttt{b} is also read) makes simulation differ from the synthesised logic, which ignores the list.\index{sensitivity list}
+\item \verb|case| without \verb|default| (when not all values are covered) in a combinational block infers a latch. \verb|casez| treats \texttt{z}/\texttt{?} as don't-care; the first match wins, which gives priority logic.
+\item \textbf{Asynchronous reset}: \verb|always @(posedge clk or posedge rst) if (rst) ...|. A synchronous reset checks \texttt{rst} only inside \verb|@(posedge clk)|.
+\end{enumerate}
+\end{formbox}
+\begin{lstlisting}
+// Two-process FSM template (Moore output)
+always @(posedge clk or posedge rst)
+  if (rst) s <= S0; else s <= ns;
+always @(*) begin
+  ns = s;  z = 0;                 // defaults: no latches
+  case (s)
+    S0: if (x) ns = S1;
+    S1: begin z = 1; ns = x ? S1 : S0; end
+    default: ns = S0;
+  endcase
+end
+\end{lstlisting}
+
+\begin{example}{blocking vs non-blocking in a clocked block}
+\begin{lstlisting}
+always @(posedge clk) begin q1 = d;  q2 = q1; q3 = q2; end   // (a)
+always @(posedge clk) begin q1 <= d; q2 <= q1; q3 <= q2; end // (b)
+always @(posedge clk) begin q3 = q2; q2 = q1; q1 = d;  end   // (c)
+\end{lstlisting}
+\ans{(a) After one clock all three equal \texttt{d}: three flip-flops with the same D (no shift). (b) A 3-stage shift register. (c) Also a shift register, because each value is read before it is overwritten.}
+\end{example}
+\begin{example}{bit widths (Mock~6, Q4): \texttt{a = 4'b1011}, \texttt{b = 4'b0110}}
+\begin{center}\small\begin{tabular}{l|l|l}
+Expression & Result & Reason\\\hline
+\verb|wire [4:0] s1 = a + b;| & 10001 & 5-bit context keeps the carry\\
+\verb|wire [3:0] s2 = a + b;| & 0001 & truncated\\
+\verb|wire [7:0] r = {{2{a[1:0]}}, b[3:2]};| & 00111101 & 6 bits, zero-extended\\
+\verb|&a|, \verb|^b|, \verb.|(a & b). & 0, 0, 1 & reductions\\
+\verb|a >> 2| & 0010 & logical shift\\
+\verb|sa >>> 1| (\verb|sa| signed 1011) & 1101 ($-3$) & arithmetic: the sign is copied\\
+\verb|a == 4'b1x11|, \verb|a === 4'b1x11| & x, 0 & \verb|==| with x gives x\\
+\end{tabular}\end{center}
+\end{example}
+
+\section{Simulation semantics: when does it print?}\label{sec:vsched}\index{Verilog!event scheduling}\index{\$display}\index{\$strobe}\index{\$monitor}
+\index{non-blocking assignment}%AUTO
+\index{race}%AUTO
+\index{testbench}%AUTO
+\index{Verilog!parameter}%AUTO
+\index{Verilog!generate}%AUTO
+\index{\$display}%AUTO
+\index{\$monitor}%AUTO
+\index{\$strobe}%AUTO
+\begin{formbox}{the stratified event queue (one time step)}
+\begin{enumerate}
+\item \textbf{Active}: blocking assignments, continuous \verb|assign|s, evaluation of the RHS of \verb|<=|, \verb|$display|. The order \emph{among} processes is unspecified (this is the source of races).
+\item \textbf{Inactive}: \verb|#0| events.
+\item \textbf{NBA update}: the left-hand sides of \verb|<=| are updated. This may wake new active events, and the loop repeats.
+\item \textbf{Postponed (monitor)}: \verb|$strobe| and \verb|$monitor| print the \emph{final} values of the time step.
+\end{enumerate}
+\begin{itemize}
+\item \verb|$display| prints immediately when executed, so it sees the values \emph{before} the NBA updates of the same time step.
+\item \verb|$strobe| prints once, at the end of the time step.
+\item \verb|$monitor| prints at the end of \emph{every} time step in which any argument (other than \verb|$time|) changed, plus once when it is first called. Only one \verb|$monitor| is active at a time.
+\end{itemize}
+\end{formbox}
+\begin{procbox}{tracing a testbench}
+\begin{steps}
+\item List the clock edges in time order (e.g.\ \verb|forever #5 clk=~clk| starting from 0 gives posedges at 5, 15, 25, \ldots).
+\item Make an \textbf{event table} with columns: time, which block runs, what it reads, what it schedules (blocking: now; NBA: at the end of the step), and what prints.
+\item At each time step, apply the region order above. When two blocks wake at the same time and one writes with \texttt{=} what the other reads, mark a \textbf{race} (the result is non-deterministic).
+\item For \verb|$monitor|, record a line for each time step where a monitored value ended different from the previous step.
+\item A variable never assigned is \texttt{x} (a \texttt{reg}). A \texttt{wire} with no driver is \texttt{z}.
+\end{steps}
+\end{procbox}
+\begin{example}{display, strobe and monitor (Mock~8 Q4)}
+\begin{lstlisting}
+always @(posedge clk) begin a <= a + 1; b <= a; end   // posedges 5,15,25
+initial begin a = 0; b = 0;
+  #12 $display("D1 %0t %0d %0d", $time, a, b);
+  @(posedge clk); $display("D2 ..."); $strobe("S2 ...");
+  #1 a = 9; $display("D3 ...");
+end
+\end{lstlisting}
+\ans{D1 at 12 prints $a=1,b=0$. D2 at 15 prints $1,0$ (before the NBA). S2 at 15 prints $2,1$ (after the NBA). D3 at 16 prints $9,1$. \texttt{\$monitor} prints at 0, 5, 15, 16 and 25.}
+\end{example}
+\begin{trapbox}
+\begin{itemize}
+\item Changing a testbench signal at \emph{exactly} the time of a clock edge (e.g.\ \verb|#10 rst=0| with a posedge at 10) is a race.
+\item \verb|x == 4'b1x11| gives \texttt{x} (not 0) when the known bits match; \verb|===| gives 0 or 1.
+\item \verb|for| loops in synthesisable code \emph{unroll} into parallel hardware; they are not sequential iterations over clocks.
+\item A comparison against a parameter wider than the register (e.g.\ \verb|q == 9| with a 3-bit \texttt{q}) is never true.
+\item In \verb|genvar| loops, every index is a constant, so \verb|x[i+3:i]| is legal.
+\item Two \verb|always| blocks assigning the same variable is a multiple-driver bug (it cannot be synthesised).
+\end{itemize}
+\end{trapbox}

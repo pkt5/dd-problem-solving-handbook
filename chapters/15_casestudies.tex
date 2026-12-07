@@ -1,0 +1,136 @@
+\chapter{Case Studies: The Method Applied to Unfamiliar Problems}\label{ch:cases}\index{case studies}
+Each case names the \textbf{moves} from Chapter~\ref{ch:strategy} (M1--M10) that unlock it, then solves it in exam order. All the answers were checked by simulation or exhaustive search.
+
+\section{An invented flip-flop}\index{flip-flop!invented}
+\index{characteristic table}%AUTO
+\index{D flip-flop}%AUTO
+\index{JK flip-flop}%AUTO
+\index{multiplexer}%AUTO
+\textbf{Problem.} A ``PC'' flip-flop has inputs $P$ and $C$. When $Q=0$ it loads $P$; when $Q=1$ it keeps its 1 only if $C=1$. Give its characteristic equation and build it from a D flip-flop and from a JK flip-flop.
+
+\textbf{Moves:} M2 (say what $Q$ means in words), M3 (tabulate).
+\begin{steps}
+\item Table: for $Q=0$, $Q^+=P$; for $Q=1$, $Q^+=C$. So $Q^+=PQ'+CQ$.
+\item From D: $D=PQ'+CQ$ (a 2-to-1 mux with select $Q$).
+\item From JK: compare with $Q^+=JQ'+K'Q$. This gives $J=P$ and $K=C'$, with no gates other than one inverter.
+\end{steps}
+\ans{$Q^+=PQ'+CQ$; \;$D=PQ'+CQ$; \;$J=P$, $K=C'$.}
+
+\section{A bug hidden in a don't-care}\index{find the bug}
+\index{debouncer}%AUTO
+\index{don't-care}%AUTO
+\index{Moore machine}%AUTO
+\index{power dissipation}%AUTO
+\index{unused states}%AUTO
+\textbf{Problem.} A debouncer (Mock~8) uses the states $S_0..S_4=000,001,011,010,110$ and the Moore output $P=Q_1Q_0$, minimised with the unused states as don't-cares. What happens at power-up?
+
+\textbf{Moves:} M5 (don't-cares must be checked), M9 (boundary: power-up state).
+\begin{steps}
+\item The unused codes are 100, 101 and 111. Substitute each into the \emph{final} equations, both the next-state equations and the output.
+\item In 111, $P=Q_1Q_0=1$: a \textbf{false pulse} for one clock. Then $D$ gives 000 or 010, so the machine recovers.
+\item From 10x with $B=1$, the next state is 011 ($S_2$), which also pulses.
+\end{steps}
+\ans{A false output for one clock after power-up (from 111, and from 10x with $B=1$ via $S_2$). A reset fixes both. Decoding $P=Q_2'Q_1Q_0$ (one more literal) removes only the 111 pulse.}
+
+\section{A scenario FSM: a round-robin arbiter}\index{arbiter}
+\textbf{Problem.} Two requesters $R_1,R_0$; at most one grant per cycle; after a grant, priority passes to the \emph{other} requester. One flip-flop $P$ remembers the priority ($P=1$: requester 1 wins a tie). Find $G_1$, $G_0$ and $P^+$.
+
+\textbf{Moves:} M4 (write when each output must be 1), M1 (the memory is one flip-flop).
+\begin{steps}
+\item $G_1=1$ if $R_1$ requests and either $R_0$ does not, or it is requester 1's turn: $G_1=R_1(R_0'+P)$.
+\item Symmetrically, $G_0=R_0(R_1'+P')$.
+\item $P^+$: after $G_0$ it becomes 1; after $G_1$ it becomes 0; with no grant it holds. So $P^+=G_0+PG_1'$.
+\item Check with a trace: $P_0=0$ and requests $11,11,10,11,01$ give grants $01,10,10,01,01$.
+\end{steps}
+
+\section{A scaling table: how should we multiply?}\index{scaling table}
+\index{carry lookahead}%AUTO
+\index{cost}%AUTO
+\index{critical path}%AUTO
+\index{full adder}%AUTO
+\index{ripple carry adder}%AUTO
+\index{setup time}%AUTO
+\index{T flip-flop}%AUTO
+\index{array multiplier}%AUTO
+\textbf{Problem} (16$\times$16 bits, $t_{cq}=2$, $t_{su}=1$, FA carry stage 2\,ns). Compare a sequential multiplier (with RCA or CLA) and an array multiplier.
+
+\textbf{Moves:} M4/M10 (count the resources), M7 (critical path), Step 4 (small case $\to$ $n$).
+\begin{center}\small\begin{tabular}{l|l|l}
+\toprule
+Design & Cost & Time\\\midrule
+Sequential, RCA & 49 flip-flops (A, Q, B, C) + 16 FA & $T=2+32+1=35$\,ns, $\times17$ cycles $=595$\,ns\\
+Sequential, CLA (8\,ns) & same + lookahead & $T=11$\,ns, $\times17=187$\,ns\\
+Array & 256 AND + 240 FA ($15\times16$) & combinational, $\propto n$ adder delays\\\bottomrule
+\end{tabular}\end{center}
+Rule: cost $\propto n$ and time $\propto n^2$ (sequential), versus cost $\propto n^2$ and time $\propto n$ (array).
+
+\section{A register-transfer algorithm: GCD by subtraction}\index{GCD engine}
+\index{multiplexer}%AUTO
+\index{register transfer}%AUTO
+\index{datapath}%AUTO
+\textbf{Problem.} In $T_1$: if $A=B$, finish; otherwise subtract the smaller from the larger. What is the worst case for 8-bit inputs from 1 to 255, and what goes wrong with 0?
+
+\textbf{Moves:} M6 (datapath vs control), M9 (boundaries).
+\begin{steps}
+\item Each $T_1$ cycle does one subtraction. The worst case is when one operand is tiny compared with the other: $(255,1)$ needs 254 subtractions plus the final equality check, i.e.\ 255 cycles. $(254,255)$ first gives $(254,1)$, also 255 cycles. Exhaustive search finds exactly four worst pairs: $(255,1)$, $(1,255)$, $(255,254)$, $(254,255)$.
+\item If $A=0$: $B\gets B-0$ forever, an infinite loop. Guard it with a decision ``$A=0$ or $B=0$'' that exits with $A\gets A\vee B$.
+\item With one subtractor: two muxes selected by $L=(A<B)$ choose the minuend and the subtrahend.
+\end{steps}
+
+\section{Electrical: driving an LED from an open-collector output}
+\index{equivalent states}%AUTO
+\index{open collector}%AUTO
+\textbf{Problem.} OC output: $V_{OL}=0.4$\,V, $I_{OL,max}=16$\,mA. LED: $V_F=1.8$\,V. We want 10\,mA from 5\,V.
+
+\textbf{Moves:} draw the equivalent circuit for the low state, then apply KVL.
+\[R=\frac{5-1.8-0.4}{10\text{ mA}}=280\,\Omega.\]
+\ans{280\,$\Omega$; a 74LS OC gate ($I_{OL}=8$\,mA) cannot sink 10\,mA, so use $R\ge350\,\Omega$ with it.}
+
+\section{A frequency divider built from a loadable counter}\index{programmable divider}
+\index{duty cycle}%AUTO
+\index{T flip-flop}%AUTO
+\textbf{Problem.} A 4-bit down-counter loads $N$ when its zero-detect $Z$ is 1 (so the next clock reloads). What is the division ratio and duty cycle? What if $Z$ drives a T flip-flop?
+
+\textbf{Moves:} M3 (trace one period).
+\begin{steps}
+\item The sequence is $N, N-1,\ldots,0$, then reload: that is $N+1$ states, so $\div(N+1)$. $Z$ is high for one cycle: duty $1/(N+1)$. For $\div10$, use $N=9$.
+\item A T flip-flop toggled by $Z$ gives $f/(2(N+1))$ at \textbf{50\%}.
+\item $N=0$: $Z$ is always 1 and the counter reloads 0 every clock, so there is no division.
+\end{steps}
+
+\section{Serial comparison: MSB first versus LSB first}
+\index{Moore machine}%AUTO
+\index{two's complement}%AUTO
+\textbf{Problem.} A Moore machine compares two serial numbers, with states E/G/L.
+
+\textbf{Moves:} M2 (what each state means), M8 (which bit overrides which).
+\begin{itemize}
+\item \textbf{MSB first}: the first difference decides the answer forever. With E=00, G=10, L=01:
+\[D_1=Q_1+Q_0'ab',\qquad D_0=Q_0+Q_1'a'b.\]
+It can stop early.
+\item \textbf{LSB first}: the \emph{latest} difference wins, and equal bits keep the state:
+\[D_1=ab'+Q_1a+Q_1b',\qquad D_0=a'b+Q_0a'+Q_0b.\]
+It can never stop early.
+\item \textbf{Signed} (2's complement): use MSB first and invert the sign bits.
+\end{itemize}
+
+\section{Checklist for the last ten minutes}\index{checklist}
+\index{latch}%AUTO
+\index{Mealy machine}%AUTO
+\index{Moore machine}%AUTO
+\index{most negative number}%AUTO
+\index{one-hot}%AUTO
+\index{overflow}%AUTO
+\index{POS}%AUTO
+\index{SOP}%AUTO
+\index{unused states}%AUTO
+\index{\$display}%AUTO
+\index{\$monitor}%AUTO
+\index{\$strobe}%AUTO
+\begin{enumerate}
+\item Every answer is in the form asked (SOP/POS, binary/decimal, ns/MHz, units).
+\item State machines: all states have exits; unused states are checked; Moore vs Mealy timing is right.
+\item ASM: decision-before-update; loop counts; one-hot equations include every arc.
+\item Verilog: \verb|$display| (pre-NBA) vs \verb|$strobe|/\verb|$monitor| (post-NBA); widths; latches.
+\item Arithmetic: overflow, the most negative number, end-carry meaning.
+\end{enumerate}

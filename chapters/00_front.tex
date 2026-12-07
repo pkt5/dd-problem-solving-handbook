@@ -1,0 +1,54 @@
+\begin{titlepage}
+\centering
+\vspace*{30mm}
+\rule{\textwidth}{2pt}\\[6pt]
+{\Huge\bfseries Digital Design\\[4pt] Master Problem-Solving Handbook}\\[8pt]
+\rule{\textwidth}{0.6pt}\\[14pt]
+{\large CS/ECE/EEE/INSTR F215 \quad$\cdot$\quad Comprehensive Examination}\\[30pt]
+\begin{minipage}{0.82\textwidth}\small
+\textbf{What this book is.} One procedure for every kind of question in the syllabus: what to do first, what to write next, and what to check before you write the final answer. Each chapter has
+\begin{itemize}
+\item \textbf{FORMULAS} boxes (double rule): everything you will substitute into;
+\item \textbf{PROCEDURE} boxes (solid frame): numbered steps, in exam order;
+\item \textbf{SHORTCUT} boxes (thick bar on the left): faster routes when the question allows them;
+\item \textbf{EDGE CASES \& TRAPS} boxes (dashed frame): where marks are usually lost;
+\item \textbf{HOW TO APPROACH} boxes (heavy frame): what to do when the question looks unfamiliar;
+\item \textbf{Worked Examples}: each procedure applied to a different scenario.
+\end{itemize}
+Chapter~\ref{ch:strategy} is the general method for unfamiliar problems, and Chapter~\ref{ch:cases} applies it to complete exam-style case studies. Appendix~\ref{ch:formulas} collects every formula on a few pages. The index at the end lists every term, circuit and trap.\\[6pt]
+\textbf{Notation.} $x'$ is the complement of $x$ (as in Mano). $\oplus$ is XOR and $\odot$ is XNOR. $\Sigma m(\ldots)$ and $\Pi M(\ldots)$ are minterm and maxterm lists, and $d(\ldots)$ lists don't-cares. $T_g$ is one gate delay. In ASM charts, $T_0, T_1,\ldots$ are control states. Numbers are unsigned unless they are called signed.
+\end{minipage}
+\vfill
+{\small Printed in black and white: emphasis uses \textbf{bold}, \uline{underline} and box styles only.}
+\end{titlepage}
+
+\chapter*{Question-Type Locator}
+\addcontentsline{toc}{chapter}{Question-Type Locator}
+\markboth{Question-Type Locator}{}
+Find the wording of the question in the left column, then go to the section on the right.\par
+\renewcommand{\arraystretch}{1.18}
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.56\textwidth}>{\raggedright\arraybackslash}p{0.38\textwidth}}
+\toprule
+\textbf{If the question says / shows \ldots} & \textbf{Go to} \\\midrule\endhead
+convert, base, radix, complement, range, overflow, ``signed'' & \S\ref{sec:conv}--\S\ref{sec:overflow} \\
+BCD, excess-3, Gray, 2421, parity, ``self-complementing'' & \S\ref{sec:codes} \\
+simplify, minimal SOP/POS, K-map, don't-care, NAND-only, NOR-only & Ch.~\ref{ch:boolean} \\
+prime implicants, essential, ``tabulation'', Quine--McCluskey, Petrick, ``how many minimal'' & Ch.~\ref{ch:qm} \\
+adder, carry, lookahead, delay in $T_g$, gate count, scaling with $n$ & \S\ref{sec:adders}, \S\ref{sec:costdelay} \\
+comparator, decoder, encoder, priority, multiplexer, ``implement with a mux'' & \S\ref{sec:comparator}--\S\ref{sec:mux} \\
+latch, flip-flop, characteristic/excitation table, ``convert JK to T'' & \S\ref{sec:ffs} \\
+``analyse this circuit'', state table, state diagram, ``what does it do'' & \S\ref{sec:analysis} \\
+``design a machine that detects/produces \ldots'', Mealy, Moore & \S\ref{sec:design}, \S\ref{sec:seqdet} \\
+equivalent states, minimal number of states, state assignment, one-hot & \S\ref{sec:reduction}, \S\ref{sec:assign} \\
+unused states, lock-out, self-starting/self-correcting & \S\ref{sec:unused} \\
+setup, hold, $t_{cq}$, skew, maximum frequency, glitch & Ch.~\ref{ch:timing} \\
+ripple counter, synchronous counter, mod-$N$, BCD counter, up/down, parallel load & Ch.~\ref{ch:counters} \\
+ring, Johnson, LFSR, sequence generator, frequency divider, duty cycle & \S\ref{sec:ringjohnson}--\S\ref{sec:divider} \\
+register, load, clock gating, shift register, universal, serial adder & Ch.~\ref{ch:registers} \\
+Verilog code: ``what is printed'', ``what hardware'', blocking/non-blocking, widths & Ch.~\ref{ch:verilog} \\
+ROM, PLA, PAL, fuses, product terms, programmable polarity & Ch.~\ref{ch:pld} \\
+multiplier (shift--add, array), Booth, recoding, signed multiplication & Ch.~\ref{ch:mult} \\
+ASM chart, RTL, datapath, controller, one-hot equations, cycle count & Ch.~\ref{ch:asm} \\
+TTL, RTL, DTL, CMOS, fan-out, noise margin, open collector, tri-state, Schottky, power & Ch.~\ref{ch:families} \\
+something you have never seen before & Ch.~\ref{ch:strategy}, then Ch.~\ref{ch:cases} \\\bottomrule
+\end{longtable}

@@ -1,0 +1,180 @@
+\chapter{Logic Families: BJT, RTL/DTL, TTL and CMOS}\label{ch:families}\index{logic families}
+\section{Parameters and how to compute them}\index{noise margin}\index{fan-out}\index{propagation delay}\index{power dissipation}
+\index{duty cycle}%AUTO
+\index{dynamic power}%AUTO
+\index{fan-out}%AUTO
+\index{noise margin}%AUTO
+\index{power dissipation}%AUTO
+\index{propagation delay}%AUTO
+\index{Schottky}%AUTO
+\index{CMOS}%AUTO
+\index{TTL}%AUTO
+\begin{formbox}{definitions}
+\begin{itemize}
+\item \textbf{Noise margins}: $NM_H=V_{OH,\min}-V_{IH,\min}$ and $NM_L=V_{IL,\max}-V_{OL,\max}$. For mixed families, use the driver's $V_O$ and the receiver's $V_I$.
+\item \textbf{Fan-out}:
+\[N=\min\!\left(\frac{I_{OH}}{I_{IH}},\;\frac{I_{OL}}{I_{IL}}\right)\]
+(magnitudes). With mixed loads, solve $\sum I_{IH}\le I_{OH}$ and $\sum I_{IL}\le I_{OL}$ separately.
+\item \textbf{Propagation delay}: $t_{pd}=(t_{PLH}+t_{PHL})/2$.
+\item \textbf{Power}: $P_D=V_{CC}\,(I_{CCH}+I_{CCL})/2$ for a 50\% duty cycle.
+\item \textbf{Speed--power product} $=t_{pd}\times P_D$ (pJ). Lower is better.
+\item \textbf{CMOS dynamic power}: $P=C_LV_{DD}^2f$ (plus $C_{pd}$ if given). It grows linearly with frequency and quadratically with voltage.
+\end{itemize}
+\end{formbox}
+\begin{center}\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{l|cccccccc}
+\toprule
+\textbf{Family} & $V_{OH}$ & $V_{OL}$ & $V_{IH}$ & $V_{IL}$ & $I_{OH}$ & $I_{OL}$ & $I_{IH}$ & $I_{IL}$\\\midrule
+74 (standard TTL) & 2.4 & 0.4 & 2.0 & 0.8 & 400\,$\mu$A & 16\,mA & 40\,$\mu$A & 1.6\,mA\\
+74LS & 2.7 & 0.5 & 2.0 & 0.8 & 400\,$\mu$A & 8\,mA & 20\,$\mu$A & 0.4\,mA\\
+CMOS (5\,V, HC) & 4.9 & 0.1 & 3.5 & 1.0 & \multicolumn{2}{c}{$\approx$4\,mA} & \multicolumn{2}{c}{$\approx1\,\mu$A}\\\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item Standard TTL: fan-out 10 and noise margins 0.4\,V. 74LS driving 74LS: fan-out 20.
+\item TTL series: 74 (standard), 74L (low power), 74H (high speed), 74S (Schottky), 74LS, 74AS, 74ALS, 74F. Schottky versions are faster because the clamp prevents saturation.
+\item Always check the question's own table first; these values are only typical.
+\end{itemize}
+
+\begin{example}{fan-out between TTL sub-families}
+\begin{itemize}
+\item \textbf{74 driving 74LS}: high $400/20=20$, low $16/0.4=40$, so the fan-out is \textbf{20}.
+\item \textbf{74LS driving 74}: high $400/40=10$, low $8/1.6=5$, so the fan-out is \textbf{5}. The low state limits it.
+\item \textbf{Mixed load} (a 74 output driving 4 standard and $N$ LS inputs): high $4(40)+20N\le400$ gives $N\le12$; low $4(1.6)+0.4N\le16$ gives $N\le24$. So $N=12$.
+\end{itemize}
+\end{example}
+
+\section{The BJT as a switch; RTL and DTL}\index{BJT}\index{RTL}\index{DTL}
+\index{NAND}%AUTO
+\index{noise margin}%AUTO
+\index{BJT}%AUTO
+\index{DTL}%AUTO
+\index{overdrive factor}%AUTO
+\begin{formbox}{BJT regions}
+\begin{itemize}
+\item \textbf{Cutoff}: $V_{BE}<0.6$\,V, $I_C\approx0$, $V_{CE}\approx V_{CC}$.
+\item \textbf{Active}: $I_C=\beta I_B$.
+\item \textbf{Saturation}: $V_{BE}\approx0.8$\,V, $V_{CE}\approx0.2$\,V, and $\beta I_B\ge I_{C,sat}=(V_{CC}-0.2)/R_C$.
+\end{itemize}
+The \textbf{overdrive factor} $\beta I_B/I_{C,sat}$ measures how deep the saturation is. Deeper saturation stores more charge, which gives a longer storage delay at turn-off.
+\end{formbox}
+\begin{procbox}{analysing a resistor/diode-transistor gate}
+\begin{steps}
+\item \textbf{Output low}: assume the transistor is saturated. Write the base current by KCL (current in from the input network minus the current in the base pull-down resistor). Check $\beta I_B\ge I_{C}$, where $I_C$ = own-resistor current + the current sunk from the loads.
+\item \textbf{Fan-out (low)}: each load's input pushes current into the output. In DTL this is $(V_{CC}-V_D-V_{OL})/R_1$. Solve
+\[\beta I_B\ge I_{RC}+N\,I_{load}.\]
+\item \textbf{Fan-out (high)}: in RTL, the loads' base currents flow through $R_C$, so $V_{OH}$ drops with $N$. Require $V_{OH}(N)\ge V_{IH}$ (the voltage needed to saturate a load).
+\item \textbf{Threshold}: the input voltage at which the transistor just conducts ($V_{BE}=0.6$), working back through the diode drops. This gives $V_{IL}$, and hence $NM_L$.
+\item \textbf{Power}: $V_{CC}\times$ (the total supply current) in each state; average them.
+\end{steps}
+\end{procbox}
+\begin{example}{DTL NAND (Mock~8, Q7)}
+Data: $R_1=5$\,k$\Omega$, two level-shift diodes, $R_2=5$\,k$\Omega$, $R_C=2$\,k$\Omega$, $\beta=30$.
+\begin{itemize}
+\item Low output: $V_P=0.7+0.7+0.8=2.2$\,V, so $I_1=0.56$\,mA. The current in $R_2$ is $0.16$\,mA, so $I_B=0.40$\,mA and $\beta I_B=12$\,mA.
+\item Load current: $(5-0.9)/5\text{k}=0.82$\,mA each. Then $2.4+0.82N\le12$ gives $N=11$.
+\item Threshold: $2.0-0.7=1.3$\,V, so $NM_L=1.1$\,V.
+\end{itemize}
+\end{example}
+
+\section{TTL output stages}\label{sec:oc}\index{totem-pole}\index{open collector}\index{tri-state}\index{wired-AND}
+\index{NAND}%AUTO
+\index{open collector}%AUTO
+\index{pull-up resistor}%AUTO
+\index{three-state}%AUTO
+\index{totem-pole}%AUTO
+\index{wired-AND}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.75,transform shape]
+\draw (0,4) node[vcc]{$V_{CC}$} -- (0,3.4) to[R,l=$R_L$] (0,1.8) node[circ]{} -- (2.2,1.8) node[right]{$Y=(AB)'(CD)'=(AB+CD)'$};
+\draw (-1.5,1.0) node[npn](q1){}; \draw (q1.C) |- (0,1.8);
+\draw (q1.E) node[ground]{};
+\draw (1.5,1.0) node[npn,xscale=-1](q2){}; \draw (q2.C) |- (0,1.8);
+\draw (q2.E) node[ground]{};
+\draw (q1.B) -- ++(-0.4,0) node[left]{from gate 1};
+\draw (q2.B) -- ++(0.4,0) node[right]{from gate 2};
+\node[font=\small] at (0,-0.6) {open-collector outputs wired together with one pull-up};
+\end{circuitikz}
+\end{center}
+\begin{formbox}{output types}
+\begin{itemize}
+\item \textbf{Totem-pole}: an active pull-up (Q3 + diode + 130\,$\Omega$) and an active pull-down (Q4). It is fast in both directions. \uline{Never wire two outputs together}: a high and a low make a low-resistance path, giving $\approx(5-0.2-0.7-0.2)/130\approx30$\,mA. The diode keeps Q3 off when Q4 is on.
+\item \textbf{Open collector}: there is no pull-up, so an external $R_L$ is needed. Outputs can be wired together, giving a \textbf{wired-AND} (wiring OC NANDs gives AND-OR-INVERT). OC outputs are used for buses, lamps and relays. The rise is slow, an RC charge: $V(t)=V_{CC}-(V_{CC}-V_{OL})e^{-t/R_LC}$.
+\item \textbf{Tri-state}: high, low or high impedance (Hi-Z, disconnected when disabled). Used for buses with active pull-ups. Only one driver may be enabled at a time; leave a dead time between disabling one and enabling the next.
+\end{itemize}
+\end{formbox}
+\begin{formbox}{pull-up resistor for $n$ wired OC outputs driving $N$ loads}\index{pull-up resistor}
+\begin{itemize}
+\item \textbf{Minimum} $R_L$: one output is low and must sink the resistor current plus all the load currents:
+\[R_{\min}=\frac{V_{CC}-V_{OL}}{I_{OL}-N\,I_{IL}}.\]
+\item \textbf{Maximum} $R_L$: all outputs are off (each leaks $I_{OH}$), and the loads draw $I_{IH}$; the line must stay above $V_{OH}$:
+\[R_{\max}=\frac{V_{CC}-V_{OH}}{n\,I_{OH,leak}+N\,I_{IH}}.\]
+\end{itemize}
+\end{formbox}
+
+\section{MOS and CMOS}\label{sec:cmos}\index{CMOS}\index{transmission gate}
+\index{fan-in}%AUTO
+\index{multiplexer}%AUTO
+\index{NAND}%AUTO
+\index{NOR}%AUTO
+\index{pull-up resistor}%AUTO
+\index{transmission gate}%AUTO
+\index{XOR}%AUTO
+\index{CMOS}%AUTO
+\index{TTL}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.8,transform shape]
+\draw (0,3) node[vcc]{$V_{DD}$} -- (0,2.6) node[pmos,anchor=S,emptycircle](p){};
+\draw (p.D) -- (0,1.2) node[circ]{} -- (1,1.2) node[right]{$Y=A'$};
+\draw (0,1.2) -- (0,1.0) node[nmos,anchor=D](n){};
+\draw (n.S) node[ground]{};
+\draw (p.G) -- ++(-0.6,0) coordinate(g1); \draw (n.G) -- ++(-0.6,0) coordinate(g2);
+\draw (g1) -- (g2); \draw ($(g1)!0.5!(g2)$) node[circ]{} -- ++(-0.6,0) node[left]{$A$};
+\node[font=\small] at (0,-1.6) {CMOS inverter};
+\begin{scope}[xshift=7cm]
+\draw (-1,3) node[vcc]{$V_{DD}$} -- (1,3);
+\draw (-1,3) -- (-1,2.6) node[pmos,anchor=S,emptycircle](pa){};
+\draw (1,3) -- (1,2.6) node[pmos,anchor=S,emptycircle,xscale=-1](pb){};
+\draw (pa.D) -- (-1,1.3) -- (1,1.3) -- (pb.D);
+\draw (0,1.3) node[circ]{} -- (2,1.3) node[right]{$Y=(AB)'$};
+\draw (0,1.3) -- (0,1.1) node[nmos,anchor=D](na){};
+\draw (na.S) node[nmos,anchor=D](nb){};
+\draw (nb.S) node[ground]{};
+\draw (pa.G) -- ++(-0.3,0) node[left]{$A$};
+\draw (pb.G) -- ++(0.3,0) node[right]{$B$};
+\draw (na.G) -- ++(-0.3,0) node[left]{$A$};
+\draw (nb.G) -- ++(-0.3,0) node[left]{$B$};
+\node[font=\small] at (0,-2.9) {2-input CMOS NAND: parallel PMOS, series NMOS};
+\end{scope}
+\end{circuitikz}
+\end{center}
+\begin{procbox}{building any CMOS gate (output = $F'$ of an AND/OR expression)}
+\begin{steps}
+\item \textbf{Pull-down network} (NMOS, to ground): conducts when the output should be 0. AND $\to$ \emph{series}, OR $\to$ \emph{parallel}.
+\item \textbf{Pull-up network} (PMOS, to $V_{DD}$): the \emph{dual} (series $\leftrightarrow$ parallel), with the same inputs.
+\item An $n$-input NAND or NOR uses $2n$ transistors. For example, $(AB+C)'$ is NMOS $A$ in series with $B$, in parallel with $C$; PMOS $(A\parallel B)$ in series with $C$; 6 transistors.
+\item To get a non-inverting function, add an inverter (2 more transistors).
+\end{steps}
+\end{procbox}
+\begin{example}{CMOS gate for $F=(A(B+C))'$}
+\begin{itemize}
+\item NMOS pull-down: $A$ in \emph{series} with ($B$ \emph{parallel} $C$).
+\item PMOS pull-up (the dual): $A$ in \emph{parallel} with ($B$ \emph{series} $C$).
+\end{itemize}
+\ans{6 transistors. Check $A=1$, $B=0$, $C=1$: the pull-down conducts through $A$ and $C$, and the pull-up is open (the $A$ PMOS is off, and the $B$--$C$ series path is broken at $C$), so $F=0$. \checkmark}
+\end{example}
+\begin{formbox}{MOS facts}
+\begin{itemize}
+\item NMOS conducts when the gate is high, and passes a good 0. PMOS conducts when the gate is low, and passes a good 1.
+\item In CMOS exactly one network conducts in steady state, so there is no static current. NMOS-with-resistor (pseudo-NMOS) logic draws static current whenever the output is low.
+\item A NAND is faster than a NOR of the same fan-in, because the NOR's series stack is PMOS, which has the lower mobility.
+\item \textbf{Transmission gate}: an NMOS and a PMOS in parallel, with gates $C$ and $C'$. It passes either value in both directions when $C=1$.
+  \begin{itemize}
+  \item A TG 2-to-1 mux needs 2 TGs and an inverter.
+  \item A TG XOR passes $B$ when $A=0$ and $B'$ when $A=1$.
+  \end{itemize}
+\item \textbf{Interfacing}: TTL to 5\,V CMOS fails because $V_{OH}=2.4<V_{IH}=3.5$. Fix it with a pull-up resistor, or use HCT parts. CMOS to TTL: check that the CMOS can sink TTL's $I_{IL}$.
+\item Unused CMOS inputs must be tied high or low, never left floating.
+\end{itemize}
+\end{formbox}

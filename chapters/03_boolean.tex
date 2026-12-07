@@ -1,0 +1,148 @@
+\chapter{Boolean Algebra, K-Maps and Gate-Level Implementation}\label{ch:boolean}
+\section{Laws you will actually use}\index{Boolean algebra!theorems}
+\index{DeMorgan}%AUTO
+\index{K-map}%AUTO
+\index{parity}%AUTO
+\index{SOP}%AUTO
+\index{XOR}%AUTO
+\begin{formbox}{postulates and theorems (each has a dual: swap $+\leftrightarrow\cdot$ and $0\leftrightarrow1$)}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{ll}
+Identity / null & $x+0=x$, $x\cdot 1=x$; \quad $x+1=1$, $x\cdot 0=0$\\
+Idempotent / complement & $x+x=x$; \quad $x+x'=1$, $xx'=0$; \quad $(x')'=x$\\
+Distributive (both!) & $x(y+z)=xy+xz$; \quad $x+yz=(x+y)(x+z)$\\
+\kw{Absorption} & $x+xy=x$; \quad $x(x+y)=x$; \quad $x+x'y=x+y$; \quad $x(x'+y)=xy$\\
+\kw{DeMorgan} & $(x+y)'=x'y'$; \quad $(xy)'=x'+y'$ (and for $n$ variables)\\
+\kw{Consensus} & $xy+x'z+yz=xy+x'z$; \quad $(x+y)(x'+z)(y+z)=(x+y)(x'+z)$\\
+Combining (adjacency) & $xy+xy'=x$; \quad $(x+y)(x+y')=x$\\
+Shannon expansion & $F=x\,F(x{=}1)+x'\,F(x{=}0)$\\
+\end{tabular}
+
+\smallskip
+\begin{itemize}
+\item \textbf{Precedence}: parentheses, then NOT, then AND, then OR.
+\item There are $2^{2^n}$ Boolean functions of $n$ variables (16 for $n=2$).
+\item \textbf{Dual}: swap the operators and the constants, but keep the literals. \textbf{Complement}: take the dual \emph{and} complement every literal.
+\end{itemize}
+\end{formbox}
+\begin{formbox}{XOR and XNOR}\index{XOR}\index{XNOR}
+\begin{itemize}
+\item Definitions: $x\oplus y=xy'+x'y$, and $x\odot y=(x\oplus y)'=xy+x'y'$.
+\item Basic identities: $x\oplus 0=x$, $x\oplus1=x'$, $x\oplus x=0$, $x\oplus x'=1$, and $x'\oplus y = x\oplus y' = (x\oplus y)'$.
+\item XOR is commutative and associative. A multi-input XOR is the \textbf{odd function}: it is 1 when an odd number of inputs are 1. A 3-variable XOR is $\Sigma m(1,2,4,7)$, which on a K-map is a checkerboard with no adjacent 1s, so it does not simplify in SOP.
+\item Parity: an $n$-input parity function needs $n-1$ two-input XOR gates.
+\end{itemize}
+\end{formbox}
+
+\section{Canonical forms}\index{canonical form}\index{minterm}\index{maxterm}
+\index{maxterm}%AUTO
+\index{minterm}%AUTO
+\begin{formbox}{minterms and maxterms}
+\begin{itemize}
+\item Minterm $m_i$ is the product that is 1 only for input combination $i$. A variable appears uncomplemented where its bit is 1. Example: $m_5=xy'z$ for $xyz=101$.
+\item Maxterm $M_i = m_i'$ is the sum that is 0 only for $i$. A variable appears complemented where its bit is 1. Example: $M_5=x'+y+z'$.
+\item Conversions:
+\[F=\Sigma m(\text{on-set})=\Pi M(\text{off-set}),\qquad F'=\Sigma m(\text{off-set})=\Pi M(\text{on-set}).\]
+\item To \textbf{expand} a term to canonical form, AND it with $(v+v')$ for each missing variable $v$ (OR $vv'$ for maxterms). A product term with $k$ missing variables covers $2^k$ minterms.
+\end{itemize}
+\end{formbox}
+
+\section{Karnaugh maps}\label{sec:kmap}\index{K-map}
+\index{DeMorgan}%AUTO
+\index{don't-care}%AUTO
+\index{essential prime implicant}%AUTO
+\index{Gray code}%AUTO
+\index{K-map}%AUTO
+\index{minterm}%AUTO
+\index{POS}%AUTO
+\index{prime implicant}%AUTO
+\index{SOP}%AUTO
+\begin{itemize}
+\item Rows and columns are in \textbf{Gray order} 00, 01, 11, 10, so adjacent cells differ in one variable, including \textbf{wrap-around} (left/right edges, top/bottom edges, and the four corners).
+\item In a 4-variable map with rows $AB$ and columns $CD$, cell $(AB,CD)$ holds minterm $8A+4B+2C+D$:
+\end{itemize}
+\begin{center}
+\kmapfour{$AB\backslash CD$}{0&1&3&2}{4&5&7&6}{12&13&15&14}{8&9&11&10}{cell numbers, 4-variable map}
+\end{center}
+\begin{formbox}{what a group means}
+A rectangle of $2^k$ cells (with $k$ variables changing) gives a term with $n-k$ literals. The variables that are constant over the group stay, and the ones that change disappear.
+\end{formbox}
+\begin{procbox}{minimal SOP from a K-map}\index{K-map!procedure}
+\begin{steps}
+\item Plot the 1s and the don't-cares (X).
+\item Find every \kw{prime implicant}: a largest rectangle of 1s and Xs that is not inside a bigger one. Each must contain at least one 1.
+\item Mark the \kw{essential prime implicant}s: those that cover some 1 that no other PI covers. Include them all.
+\item Cover the remaining 1s with the fewest PIs, breaking ties by fewer literals (bigger groups). Never cover a don't-care for its own sake.
+\item Write the SOP, then \uline{verify one 1-cell and one 0-cell}.
+\end{steps}
+\textbf{Minimal POS}: group the \textbf{0s} (with Xs) to get a minimal SOP of $F'$, then apply DeMorgan:
+\[F=(F')' \;\Rightarrow\; \text{each product becomes a sum with every literal complemented.}\]
+\end{procbox}
+\begin{example}{SOP and POS with don't-cares}
+Take $F(A,B,C,D)=\Sigma m(1,3,7,11,15)+d(0,2,5)$.
+\begin{itemize}
+\item \textbf{SOP}: the column $CD=11$ (3, 7, 11, 15) gives $CD$. The 1 in cell 1 is covered by $A'B'$, using don't-cares 0 and 2 together with 1 and 3. So $F=CD+A'B'$. (The other option, $A'D$, uses 1, 3, 5, 7 with don't-care 5; it is also 2 literals, so there are two minimal SOPs.)
+\item \textbf{POS}: the 0s are 4, 6, 8, 9, 10, 12, 13, 14. Grouping them gives $F' = D' + AC'$, so $F = D(A'+C)$. This POS uses the don't-cares differently: 0 and 2 are treated as 0s, and 5 as a 1.
+\end{itemize}
+\end{example}
+\begin{trapbox}
+\begin{itemize}
+\item The SOP and POS of the same function may assign the don't-cares \emph{differently}, so they need not be equal on the don't-care inputs.
+\item A ``minimal'' answer must also have the minimum literal count among the minimum-term covers. When asked ``how many minimal SOPs'', enumerate all the ties (Ch.~\ref{ch:qm}).
+\item A group of 3 or 6 cells is \emph{not} a valid implicant.
+\item Cell order: if the map is labelled $CD\backslash AB$ (rows CD), the numbering is transposed. Always recompute the minterm from the labels.
+\end{itemize}
+\end{trapbox}
+\subsection*{Five-variable maps}\index{K-map!five-variable}
+Use two 4-variable maps, one for $A=0$ and one for $A=1$ (variables $BCDE$). A cell in one map is adjacent to the \emph{same position} in the other map. A group that appears identically in both maps loses $A$. Minterms in the $A=1$ map are 16 more than the corresponding cells in the $A=0$ map.
+
+\section{NAND-only and NOR-only implementation}\label{sec:nand}\index{NAND implementation}\index{NOR implementation}
+\index{NAND}%AUTO
+\index{NOR}%AUTO
+\index{open collector}%AUTO
+\index{POS}%AUTO
+\index{SOP}%AUTO
+\index{XOR}%AUTO
+\begin{center}
+\begin{circuitikz}[scale=0.9,transform shape]
+\draw (0,0) node[nand port] (n1) {};
+\draw (3.2,0) node[american or port,anchor=in 1] (o1) {};
+\node at (1.6,0) {$\equiv$};
+\node[font=\small] at (0,-1) {NAND = AND-invert};
+\node[font=\small] at (4.2,-1) {= invert-OR};
+\draw (o1.in 1) node[ocirc,left]{};
+\draw (o1.in 2) node[ocirc,left]{};
+\draw (8,0) node[nor port] (n2) {};
+\node at (9.6,0) {$\equiv$};
+\draw (11.2,0) node[american and port,anchor=in 1] (a2) {};
+\draw (a2.in 1) node[ocirc,left]{};
+\draw (a2.in 2) node[ocirc,left]{};
+\node[font=\small] at (8,-1) {NOR = OR-invert};
+\node[font=\small] at (12.2,-1) {= invert-AND};
+\end{circuitikz}
+\end{center}
+\begin{procbox}{converting any AND/OR/NOT circuit}
+\begin{steps}
+\item \textbf{Two-level SOP} $\to$ NAND--NAND: replace both levels by NANDs, and feed single-literal terms to the second level \emph{complemented}.
+\item \textbf{Two-level POS} $\to$ NOR--NOR, in the same way.
+\item \textbf{Multi-level}: for NAND, replace each AND by AND-invert and each OR by invert-OR. Every wire must then have \emph{bubbles in pairs}; where a bubble is unpaired, insert an inverter (a 1-input NAND) or complement the input literal.
+\item \textbf{Count}: inverters made from NAND gates count as gates if the question says ``only 2-input NANDs''.
+\end{steps}
+\end{procbox}
+\begin{shortbox}
+\begin{itemize}
+\item XOR from four 2-input NANDs:
+\[t=(xy)',\qquad x\oplus y=\big((x\,t)'\,(y\,t)'\big)'.\]
+\item AND-OR-INVERT, $(AB+CD)'$, is what you get by wiring open-collector NAND outputs together (\S\ref{sec:oc}).
+\item NOR--NOR with inverted inputs is the same circuit as AND--OR.
+\end{itemize}
+\end{shortbox}
+\begin{example}{NAND-only, multi-level}
+Implement $F=(AB'+C)D' + E$ with 2-input NANDs.
+\begin{itemize}
+\item Level 1: $AB'$ needs a NAND (with $B'$ supplied by a NAND inverter).
+\item OR with $C$: use invert-OR, which needs $(AB')'$, already available as the NAND output, and $C'$ from an inverter.
+\item Continue alternating. The bubbles pair up everywhere except at $D'$ and $E$, which must enter complemented ($D$, $E'$).
+\end{itemize}
+\ans{$G_1=(AB')'$, $G_2=(G_1C')'=AB'+C$, $G_3=(G_2D')'$, $F=(G_3E')'$: 4 NANDs plus inverters for $B'$, $C'$, $D'$ and $E'$ (as available).}
+\end{example}

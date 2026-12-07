@@ -1,0 +1,51 @@
+\chapter{Memory and Programmable Logic: ROM, PLA, PAL}\label{ch:pld}\index{programmable logic}
+\index{comparator}%AUTO
+\index{cost}%AUTO
+\index{decoder}%AUTO
+\index{Gray code}%AUTO
+\index{minterm}%AUTO
+\index{PAL}%AUTO
+\index{PLA}%AUTO
+\index{ROM}%AUTO
+\index{SOP}%AUTO
+\index{truth table}%AUTO
+\index{XOR}%AUTO
+\begin{formbox}{sizes and fuse counts}\index{ROM}\index{PLA}\index{PAL}
+\begin{itemize}
+\item \textbf{ROM} $2^n\times m$: an $n$-input decoder (a fixed AND array of all minterms) followed by a programmable OR array. It stores $2^n\cdot m$ bits and implements \emph{any} $m$ functions of $n$ variables with \textbf{no minimisation}.
+\item \textbf{PLA} $n\times k\times m$ ($n$ inputs, $k$ product terms, $m$ outputs): both the AND and the OR arrays are programmable, and there is a programmable XOR on each output for polarity. The programmable points are:
+\[\underbrace{2n\cdot k}_{\text{AND array}}+\underbrace{k\cdot m}_{\text{OR array}}+\underbrace{m}_{\text{XORs}}.\]
+\item \textbf{PAL}: a programmable AND array with a \emph{fixed} OR array. Each output has a fixed number of terms and cannot share them. Outputs can be fed back as inputs, and registered PALs have flip-flops on the outputs.
+\end{itemize}
+\end{formbox}
+
+\begin{procbox}{implementing with a ROM}
+\begin{steps}
+\item The address is the inputs ($n$ bits) and the word is the outputs ($m$ bits). The size is $2^n\times m$.
+\item \textbf{Shrink it first}: remove outputs that are constant or equal to an input (they need no ROM bits). For example, a 3-bit squarer has $B_1=0$ and $B_0=A_0$, so the ROM is $8\times4$ instead of $8\times6$.
+\item Fill the truth table: one row per address.
+\end{steps}
+\end{procbox}
+
+\begin{procbox}{implementing with a PLA (minimum product terms)}
+\begin{steps}
+\item For \emph{each} output, find the minimal SOP of both $F$ and $F'$.
+\item Choose the polarity of each output so that the \textbf{total number of distinct product terms} is smallest. Terms shared by several outputs count once. A term in an output's own minimal form may be swapped for an equal-cost one that another output already uses.
+\item Make the \textbf{programming table}: one row per product term, with an input column per variable (1 = true, 0 = complemented, -- = absent), an output column per function (1 = term connected), and a T/C row for each output's polarity.
+\item Report the PLA size $n\times k\times m$ and the fuse count if asked.
+\end{steps}
+\end{procbox}
+\begin{example}{$F_1=\Sigma m(0,1,2,4)$ and $F_2=\Sigma m(0,5,6,7)$ in a PLA}
+\begin{itemize}
+\item Separately: $F_1=A'B'+A'C'+B'C'$ and $F_1'=AB+AC+BC$; $F_2=AB+AC+A'B'C'$.
+\item With $F_1$ complemented and $F_2$ true, the terms $AB$, $AC$, $BC$ and $A'B'C'$ are needed: \textbf{4 terms}, with $AB$ and $AC$ shared.
+\end{itemize}
+\ans{PLA $3\times4\times2$: $F_1=(AB+AC+BC)'$ (complemented) and $F_2=AB+AC+A'B'C'$ (true). An exhaustive search finds other 4-term solutions too, so none uses fewer than 4.}
+\end{example}
+\begin{trapbox}
+\begin{itemize}
+\item \textbf{PAL}: a term cannot be shared, so count terms \emph{per output} against the limit. If an output needs too many terms, (a) try its complement if the outputs are active-low or have an XOR, or (b) split it: build part of it on another output and \textbf{feed that back} as an input (Mock~6 Gray counter, Mock~3).
+\item A product term that lies inside another term of the same output is \emph{redundant} (it wastes a row).
+\item ``Decode this PLA'' questions: read each output as an OR of the terms connected to it, apply the polarity, then simplify and \emph{name} the function (e.g.\ a comparator).
+\end{itemize}
+\end{trapbox}

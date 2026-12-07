@@ -1,0 +1,181 @@
+\chapter{Number Systems, Complements and Codes}\label{ch:numbers}
+\section{Base conversion}\label{sec:conv}\index{base conversion}
+\index{flip-flop conversion}%AUTO
+\index{frequency divider}%AUTO
+\begin{formbox}{positional value}
+\[(a_{n-1}\ldots a_1a_0.a_{-1}\ldots a_{-m})_r=\sum_{i=-m}^{n-1} a_i r^i\]
+\begin{itemize}
+\item An $n$-digit base-$r$ integer ranges over $0\ldots r^n-1$.
+\item Representing $N$ distinct values needs $\lceil\log_r N\rceil$ digits.
+\item $2^{10}=1024$, $2^{16}=65536$, $2^{20}\approx 10^6$.
+\end{itemize}
+\end{formbox}
+\begin{procbox}{decimal $\to$ base $r$}
+\begin{steps}
+\item \textbf{Integer part}: divide repeatedly by $r$. The remainders, read \uline{bottom to top} (last remainder = MSD), are the digits.
+\item \textbf{Fraction part}: multiply repeatedly by $r$. The integer parts, read \uline{top to bottom}, are the digits. Stop when the fraction is 0 or you have the precision asked for; some fractions never terminate (e.g.\ $0.1_{10}$ in binary).
+\item \textbf{Base $2^k$ to base $2^j$}: go through binary. Group in 3s (octal) or 4s (hex) \uline{outward from the radix point}, padding with zeros.
+\end{steps}
+\end{procbox}
+\begin{example}{conversion with a fraction}
+$41.6875_{10}$ to binary, octal and hex.
+\begin{itemize}
+\item Integer: $41 \to 20\,r1 \to 10\,r0 \to 5\,r0 \to 2\,r1 \to 1\,r0 \to 0\,r1$. Reading bottom-up gives $101001$.
+\item Fraction: $0.6875\times2=1.375$ (1); $0.375\times2=0.75$ (0); $0.75\times2=1.5$ (1); $0.5\times 2=1.0$ (1). That gives $.1011$.
+\end{itemize}
+\ans{$101001.1011_2 = 51.54_8$ (groups $101|001.101|100$) $= 29.B_{16}$ (groups $0010|1001.1011$).}
+\end{example}
+
+\section{Complements and subtraction}\label{sec:complements}\index{complement!radix}\index{complement!diminished radix}
+\index{end-around carry}%AUTO
+\index{two's complement}%AUTO
+\begin{formbox}{complements of an $n$-digit number $N$ in base $r$}
+\begin{itemize}
+\item \textbf{Diminished radix complement}, $(r-1)$'s: $(r^n-1)-N$. Subtract each digit from $r-1$. In binary this is the \kw{1's complement}: invert every bit.
+\item \textbf{Radix complement}, $r$'s: $r^n-N$, which is the $(r-1)$'s complement $+1$. In binary this is the \kw{2's complement}: invert and add 1. Equivalently, copy bits from the LSB up to and including the first 1, then invert the rest. The 10's complement of 0 is 0.
+\item With a fraction part of $m$ digits: $r$'s complement $= r^n - N$, and $(r-1)$'s complement $= r^n-r^{-m}-N$.
+\end{itemize}
+\end{formbox}
+\begin{procbox}{$M-N$ with complements (unsigned, $n$ digits)}\index{subtraction with complements}
+\begin{steps}
+\item Pad both numbers to the same $n$ digits.
+\item \textbf{$r$'s complement method}: form $M + (r^n - N)$.
+  \begin{itemize}
+  \item If there is an \textbf{end carry}, then $M\ge N$: discard the carry, and the result is $M-N$.
+  \item If there is \textbf{no end carry}, then $M<N$: the result is $-(r\text{'s complement of the sum})$.
+  \end{itemize}
+\item \textbf{$(r-1)$'s complement method}: form $M+(r^n-1-N)$.
+  \begin{itemize}
+  \item If there is an end carry, add it back to the LSD (the \kw{end-around carry}).
+  \item If there is none, the result is $-((r-1)\text{'s complement of the sum})$.
+  \end{itemize}
+\end{steps}
+\end{procbox}
+\begin{example}{10's and 9's complement subtraction}
+$3250-72532$ with 5 digits. The 10's complement of $72532$ is $27468$, and $03250+27468=30718$ with no end carry. The result is therefore negative: $-(100000-30718)=-69282$. Check: $72532-3250=69282$. \checkmark
+\end{example}
+
+\section{Signed numbers, ranges and overflow}\label{sec:overflow}\index{signed numbers}\index{overflow}
+\index{Booth's algorithm}%AUTO
+\index{borrow}%AUTO
+\index{comparator}%AUTO
+\index{end-around carry}%AUTO
+\index{frequency divider}%AUTO
+\index{most negative number}%AUTO
+\index{overflow}%AUTO
+\index{sign extension}%AUTO
+\index{signed magnitude}%AUTO
+\index{two's complement}%AUTO
+\index{XOR}%AUTO
+\begin{formbox}{$n$-bit signed representations}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lll}
+\toprule
+\textbf{System} & \textbf{Range} & \textbf{Notes}\\\midrule
+Signed magnitude & $-(2^{n-1}-1)\ldots+(2^{n-1}-1)$ & two zeros\\
+Signed 1's complement & $-(2^{n-1}-1)\ldots+(2^{n-1}-1)$ & two zeros; end-around carry\\
+Signed 2's complement & $-2^{n-1}\ldots+(2^{n-1}-1)$ & one zero; $-2^{n-1}$ has no positive partner\\\bottomrule
+\end{tabular}
+
+\smallskip
+Value of the 2's complement word $b_{n-1}\ldots b_0$:
+\[v=-b_{n-1}2^{n-1}+\sum_{i=0}^{n-2} b_i 2^i\]
+
+\textbf{Sign extension}\index{sign extension}: copy the sign bit to the left. \textbf{Arithmetic shift right} divides by 2 rounding toward $-\infty$ (the sign bit is kept). A left shift multiplies by 2 and overflows when the top two bits differ.
+
+\textbf{Overflow} (2's complement addition)\index{overflow!rule}:
+\[V = C_n\oplus C_{n-1}\quad\text{(carry out of the MSB XOR carry into the MSB).}\]
+Equivalently, the operands have the same sign but the sum has a different sign:
+\[V=a_{n-1}b_{n-1}s_{n-1}'+a_{n-1}'b_{n-1}'s_{n-1}.\]
+For subtraction $A-B$, use $B'$ in place of $B$:
+\[V = a'_{n-1} b_{n-1} s_{n-1} + a_{n-1} b'_{n-1} s'_{n-1}.\]
+\textbf{Unsigned} overflow on addition is the carry $C_n=1$. On subtraction $A+B'+1$, a borrow appears as $C_n = 0$.
+\end{formbox}
+\begin{trapbox}
+\begin{itemize}
+\item \textbf{$-2^{n-1}$ is its own 2's complement} (e.g.\ $1000\to 0111+1=1000$). Negating it overflows. This breaks Booth's algorithm and absolute-value circuits unless you add a guard bit.\index{most negative number}
+\item In 2's complement, the end carry is \emph{always discarded}. It is \emph{not} an overflow indicator; $V$ is.
+\item Adding numbers of opposite signs can never overflow.
+\item ``Signed comparison from a subtractor'': $A<B \iff N\oplus V=1$, not $N$ alone (\S\ref{sec:comparator}).
+\end{itemize}
+\end{trapbox}
+\begin{example}{overflow detection}
+In 4 bits: $0101 + 0100 = 1001$. The carry into the MSB is 1 and the carry out is 0, so $V=1$: $5+4=9$ does not fit in $[-8,7]$ and the 4-bit result reads $-7$. Next, $1100+1110=1\,1010$. Both carries are 1, so $V=0$ and the result is $-6$, which is correct ($-4-2$).
+\end{example}
+
+\section{Binary codes}\label{sec:codes}\index{codes}
+\index{BCD}%AUTO
+\index{don't-care}%AUTO
+\index{excess-3}%AUTO
+\index{Gray code}%AUTO
+\index{parity}%AUTO
+\index{self-complementing}%AUTO
+\index{XOR}%AUTO
+\begin{center}\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{c|cccccc}
+\toprule
+\textbf{Dec} & \textbf{BCD 8421} & \textbf{Excess-3} & \textbf{2421} & \textbf{84-2-1} & \textbf{Gray (4-bit)} & \textbf{Binary}\\\midrule
+0 & 0000 & 0011 & 0000 & 0000 & 0000 & 0000\\
+1 & 0001 & 0100 & 0001 & 0111 & 0001 & 0001\\
+2 & 0010 & 0101 & 0010 & 0110 & 0011 & 0010\\
+3 & 0011 & 0110 & 0011 & 0101 & 0010 & 0011\\
+4 & 0100 & 0111 & 0100 & 0100 & 0110 & 0100\\
+5 & 0101 & 1000 & 1011 & 1011 & 0111 & 0101\\
+6 & 0110 & 1001 & 1100 & 1010 & 0101 & 0110\\
+7 & 0111 & 1010 & 1101 & 1001 & 0100 & 0111\\
+8 & 1000 & 1011 & 1110 & 1000 & 1100 & 1000\\
+9 & 1001 & 1100 & 1111 & 1111 & 1101 & 1001\\\bottomrule
+\end{tabular}\end{center}
+Gray codes for 10--15: 1111, 1110, 1010, 1011, 1001, 1000.
+\begin{formbox}{code facts}
+\begin{itemize}
+\item \kw{BCD}: 10 of 16 codes are used, and 1010--1111 are \emph{invalid} (usable as don't-cares). Converting a decimal number to BCD takes 4 bits per digit.
+\item \kw{Excess-3} = BCD $+0011$. It is \kw{self-complementing}: inverting the bits gives the 9's complement. 2421 and 84-2-1 are also self-complementing.
+\item \kw{Gray code}: consecutive codes differ in exactly one bit.
+  \begin{itemize}
+  \item Binary to Gray: $g_{n-1}=b_{n-1}$, and $g_i=b_{i+1}\oplus b_i$.
+  \item Gray to binary: $b_{n-1}=g_{n-1}$, and $b_i=b_{i+1}\oplus g_i$, computed from the MSB down (a running XOR).
+  \end{itemize}
+\item \kw{Parity}: even parity bit $P=x_1\oplus x_2\oplus\cdots\oplus x_n$, which makes the total number of 1s even. The checker XORs all bits including $P$: 1 means an error (it detects any odd number of bit errors).
+\item ASCII is 7 bits: `A' $=41_{16}$, `a' $=61_{16}$ (they differ in bit 5), `0' $=30_{16}$.
+\end{itemize}
+\end{formbox}
+
+\section{BCD and excess-3 arithmetic}\label{sec:bcdarith}\index{BCD!addition}\index{excess-3!addition}
+\index{BCD}%AUTO
+\index{excess-3}%AUTO
+\index{XOR}%AUTO
+\begin{procbox}{BCD digit addition}
+\begin{steps}
+\item Add the two digits and the carry-in in binary, giving $K\,Z_8Z_4Z_2Z_1$ (the result is at most 19).
+\item The correction is needed exactly when the true sum is $\ge 10$:
+\[C = K + Z_8Z_4 + Z_8Z_2.\]
+\item If $C=1$, add $0110$ to $Z$ (ignore the carry of this second addition). $C$ is the decimal carry to the next digit.
+\end{steps}
+\end{procbox}
+\begin{center}
+\begin{circuitikz}[scale=0.85, transform shape]
+\draw (0,0) rectangle (3.4,1.2) node[midway,align=center]{4-bit binary adder\\(top)};
+\draw (0,-2.6) rectangle (3.4,-1.4) node[midway,align=center]{4-bit binary adder\\(correction)};
+\draw[-{Latex}] (0.6,2) node[above]{$A_3..A_0$} -- (0.6,1.2);
+\draw[-{Latex}] (2.8,2) node[above]{$B_3..B_0$} -- (2.8,1.2);
+\draw[-{Latex}] (4.2,0.6) node[right]{$C_{in}$} -- (3.4,0.6);
+\draw[-{Latex}] (1.7,0) -- node[right]{$Z_8Z_4Z_2Z_1$} (1.7,-1.4);
+\draw (-0.2,0.6) -- (-1.2,0.6) node[left]{$K$};
+\draw (-2.4,-0.6) rectangle (-1.0,0.2) node[midway,align=center,font=\scriptsize]{$K+Z_8Z_4$\\$+Z_8Z_2$};
+\draw (-1.7,-0.6) -- (-1.7,-3.2) node[below]{$C_{out}$};
+\draw[-{Latex}] (-1.7,-1.6) -- (0,-1.6) node[pos=0.5,above,font=\scriptsize]{$0\,C\,C\,0$};
+\draw[-{Latex}] (1.7,-2.6) -- (1.7,-3.3) node[below]{$S_8S_4S_2S_1$};
+\end{circuitikz}
+\end{center}
+\begin{shortbox}
+\begin{itemize}
+\item An $n$-digit BCD adder needs $2n$ 4-bit adders plus $n$ correction circuits, and the carry ripples digit to digit.
+\item \textbf{BCD subtraction}: $A + (9\text{'s complement of }B) + 1$. The 9's complementer is $y_3=d_3'd_2'd_1'$, $y_2=d_2\oplus d_1$, $y_1=d_1$, $y_0=d_0'$. An end carry of 1 means a positive result; otherwise the result is negative and its magnitude is the 10's complement of the sum.
+\item \textbf{Excess-3 addition}: add in binary. If the 4-bit sum produced a carry, \textbf{add 0011}; otherwise \textbf{subtract 0011} (add 1101). \why{the raw sum carries excess 6; a carry already removed $16 = 10 + 6$.}
+\end{itemize}
+\end{shortbox}
+\begin{example}{BCD addition with correction}
+$8+9+1$: binary sum $1\,0010$, so $K=1$ and $C=1$. Then $0010+0110=1000$, giving digit 8 with carry 1, i.e.\ 18.
+$5+6$ in excess-3: $1000+1001=1\,0001$ (carry), so $0001+0011=0100$, which is 1 in excess-3, with carry 1: the answer is 11.
+\end{example}
